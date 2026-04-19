@@ -1,0 +1,37 @@
+{
+  "name": "recoryx",
+  "version": "0.1.0",
+  "description": "Local retrieval assistant over rich note formats — Project 7: Context-Aware Assistant",
+  "type": "module",
+  "main": "dist/cli/index.js",
+  "bin": {
+    "recoryx": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/cli/index.ts",
+    "index": "tsx src/cli/index.ts index",
+    "search": "tsx src/cli/index.ts search",
+    "chunks": "tsx src/cli/index.ts chunks",
+    "context": "tsx src/cli/index.ts context",
+    "benchmark": "tsx src/cli/index.ts benchmark",
+    "clean": "rm -rf dist .recoryx/store.json .recoryx/ann-index.json .recoryx/graph.json"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "csv-parse": "^6.2.1",
+    "dotenv": "^16.4.5",
+    "html-to-text": "^9.0.5",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.12.0",
+    "openai": "^4.73.0",
+    "pdf-parse": "^2.4.5"
+  },
+  "devDependencies": {
+    "@types/html-to-text": "^9.0.4",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
