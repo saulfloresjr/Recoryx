@@ -150,6 +150,7 @@ Recoryx/
 
 ## Links
 
+- Questions or ideas? Reach out on X: [@saulfloresjr](https://x.com/saulfloresjr)
 - Issues: https://github.com/saulfloresjr/Recoryx/issues
 
 ## Contributing
