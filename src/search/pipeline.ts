@@ -24,22 +24,16 @@ export async function runSearchPipeline(
   const embedder = new OpenAIEmbedder(config.apiKey, config.embeddingModel);
   const queryEmbedding = await embedder.embed(query);
   const analysis = analyzeQuery(query);
-  const preferExactLookup = analysis.intent === "definition";
   const initialRetrievalCount = Math.max(topK, config.graphSeedCount);
   const rerankPoolCount = Math.max(topK, config.rerankCandidates);
-  const candidates = preferExactLookup
-    ? {
-        mode: "exact" as const,
-        chunks: store.chunks,
-      }
-    : selectSearchCandidates(
-        query,
-        queryEmbedding,
-        store.chunks,
-        annIndex,
-        initialRetrievalCount,
-        config.annProbeCount
-      );
+  const candidates = selectSearchCandidates(
+    query,
+    queryEmbedding,
+    store.chunks,
+    annIndex,
+    initialRetrievalCount,
+    config.annProbeCount
+  );
   const ranking = {
     alpha: config.alpha,
     beta: config.beta,
@@ -68,21 +62,15 @@ export async function runSearchPipeline(
     }
   );
 
-  const expanded = preferExactLookup
-    ? {
-        chunks: initialResponse.comparison.hybrid.map((result) => result.chunk),
-        graphProximity: new Map<string, number>(),
-        expandedCount: 0,
-      }
-    : expandGraphCandidates(
-        initialResponse.comparison.hybrid,
-        store.chunks,
-        graphIndex,
-        {
-          seedCount: config.graphSeedCount,
-          neighborCount: config.graphNeighborCount,
-        }
-      );
+  const expanded = expandGraphCandidates(
+    initialResponse.comparison.hybrid,
+    store.chunks,
+    graphIndex,
+    {
+      seedCount: config.graphSeedCount,
+      neighborCount: config.graphNeighborCount,
+    }
+  );
 
   let results = initialResponse;
   if (expanded.expandedCount > 0) {

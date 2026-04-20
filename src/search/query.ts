@@ -59,11 +59,6 @@ function detectDefinitionTarget(normalized: string): string | null {
     }
   }
 
-  const tokens = tokenize(cleaned).filter((term) => !QUERY_STOP_WORDS.has(term));
-  if (tokens.length === 1) {
-    return tokens[0];
-  }
-
   return null;
 }
 
