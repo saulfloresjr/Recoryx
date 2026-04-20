@@ -1,7 +1,8 @@
 {
   "name": "recoryx",
   "version": "0.1.0",
-  "description": "Local retrieval assistant over rich note formats — Project 7: Context-Aware Assistant",
+  "description": "Local semantic search CLI for notes and documents",
+  "license": "MIT",
   "type": "module",
   "main": "dist/cli/index.js",
   "bin": {

@@ -4,6 +4,8 @@ Local semantic search for your own notes and documents.
 
 Recoryx is a TypeScript CLI that indexes local files into chunks, generates embeddings with OpenAI, and retrieves relevant passages with hybrid ranking, ANN candidate selection, graph expansion, reranking, and a context summary command.
 
+Its core philosophy is simple: Recoryx is a system that returns you to the core of your own thinking, through a mechanism you do not have to see.
+
 ## What It Does
 
 - indexes a local notes directory into a JSON store
