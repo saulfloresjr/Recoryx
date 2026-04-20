@@ -4,4 +4,5 @@ dist/
 .recoryx/
 *.tsbuildinfo
 .DS_Store
-data/notes/The Linux Command Line (1st Edition).pdf
+data/notes/*
+!data/notes/.gitkeep
