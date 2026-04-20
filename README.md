@@ -1,19 +1,21 @@
 # Recoryx
 
-Local semantic search for your own notes and documents.
+**Local semantic search for your own notes and documents.**
 
 Recoryx is a TypeScript CLI that indexes local files into chunks, generates embeddings with OpenAI, and retrieves relevant passages with hybrid ranking, ANN candidate selection, graph expansion, reranking, and a context summary command.
 
 Its core philosophy is simple: Recoryx is a system that returns you to the core of your own thinking, through a mechanism you do not have to see.
 
-## What It Does
+![Version](https://img.shields.io/badge/version-0.1.0-brightgreen) ![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue) ![License](https://img.shields.io/badge/License-MIT-green)
 
-- indexes a local notes directory into a JSON store
-- supports plain text, markdown, PDF, DOCX, HTML, EPUB, CSV, TSV, JSON, and common code files
-- searches by meaning instead of exact words alone
-- blends semantic and keyword signals for more stable retrieval
-- includes chunk inspection and ANN benchmarking commands
-- can generate a short context summary over retrieved results
+## Features
+
+- semantic search over local notes and documents
+- hybrid ranking that blends vector and keyword signals
+- ANN candidate selection for faster retrieval at larger corpus sizes
+- graph expansion and reranking for better final context selection
+- chunk inspection and benchmarking commands for debugging retrieval behavior
+- local JSON storage in `.recoryx/` so the index stays inspectable
 
 ## Requirements
 
@@ -21,11 +23,20 @@ Its core philosophy is simple: Recoryx is a system that returns you to the core 
 - npm
 - an OpenAI API key
 
-## Quick Start
+## Build From Source
 
-Install dependencies and create your local environment file:
+Clone the repository, install dependencies, and create your local environment file:
 
 ```bash
+npm install
+cp .env.example .env
+```
+
+If you are starting from GitHub:
+
+```bash
+git clone https://github.com/saulfloresjr/Recoryx.git
+cd Recoryx
 npm install
 cp .env.example .env
 ```
@@ -63,6 +74,12 @@ To index a different directory:
 
 ```bash
 npx tsx src/cli/index.ts index --dir ./my-notes
+```
+
+Build the TypeScript output:
+
+```bash
+npm run build
 ```
 
 ## Useful Commands
@@ -103,12 +120,42 @@ Main settings live in `.env`:
 - `RERANK_MODEL`, `RERANK_CANDIDATES`
 - `ASSISTANT_MODEL`, `CONTEXT_TOP_K`
 
+## Project Structure
+
+```text
+Recoryx/
+├── .env.example          # Environment variable template
+├── LICENSE               # MIT license
+├── README.md             # Project overview and setup
+├── package.json          # npm scripts and dependencies
+├── tsconfig.json         # TypeScript build configuration
+├── data/
+│   └── notes/            # Default notes directory (gitignored except .gitkeep)
+└── src/
+    ├── cli/              # Command-line entrypoint and subcommands
+    ├── context/          # Context summary generation
+    ├── embed/            # Embedding provider integration
+    ├── ingest/           # File reading, parsing, and chunking
+    ├── rerank/           # Second-stage reranking
+    ├── search/           # Search engine, ANN, graph, and ranking pipeline
+    ├── types/            # Shared TypeScript types
+    └── utils/            # Config, formatting, and hashing helpers
+```
+
 ## Notes
 
 - indexed vectors and sidecar indexes are written to `.recoryx/`
 - retrieval is local, but file content is sent to OpenAI for embeddings and model-based features
 - this repository intentionally does not include personal note content
 
+## Links
+
+- Issues: https://github.com/saulfloresjr/Recoryx/issues
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
 ## License
 
-MIT
+MIT - see [LICENSE](LICENSE) for details.
