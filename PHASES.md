@@ -232,6 +232,7 @@ What it does:
 - adds local git activity as workflow evidence
 - surfaces branch, changed files, and recent commits
 - synthesizes likely next actions and blockers
+- saves context snapshots locally and can diff against the previous snapshot
 
 Formula:
 
@@ -246,6 +247,7 @@ What improved:
 - context reflects what changed, not only what is related
 - the assistant can suggest concrete next steps
 - output is closer to day-to-day working memory than passive summarization
+- users can see how a workstream changed between sessions
 
 Why it matters:
 

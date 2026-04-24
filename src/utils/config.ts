@@ -63,6 +63,7 @@ export function loadConfig(): RecoryxConfig {
   const graphNeighborCount = parseInteger("GRAPH_NEIGHBOR_COUNT", 3);
   const graphSimilarityThreshold = parseNumber("GRAPH_SIMILARITY_THRESHOLD", 0.75);
   const contextTopK = parseInteger("CONTEXT_TOP_K", 8);
+  const contextHistoryLimit = parseInteger("CONTEXT_HISTORY_LIMIT", 50);
   const rerankCandidates = parseInteger("RERANK_CANDIDATES", 20);
 
   if (alpha < 0 || beta < 0 || gamma < 0 || delta < 0) {
@@ -113,6 +114,10 @@ export function loadConfig(): RecoryxConfig {
     throw new Error("CONTEXT_TOP_K must be greater than zero.");
   }
 
+  if (contextHistoryLimit <= 0) {
+    throw new Error("CONTEXT_HISTORY_LIMIT must be greater than zero.");
+  }
+
   return {
     apiKey,
     embeddingModel: process.env.EMBEDDING_MODEL || "text-embedding-3-small",
@@ -137,6 +142,9 @@ export function loadConfig(): RecoryxConfig {
     graphNeighborCount,
     assistantModel: process.env.ASSISTANT_MODEL || "gpt-4o-mini",
     contextTopK,
+    contextHistoryPath:
+      process.env.CONTEXT_HISTORY_PATH || "./.recoryx/context-history.json",
+    contextHistoryLimit,
     rerankModel: process.env.RERANK_MODEL || "gpt-4o-mini",
     rerankCandidates,
   };

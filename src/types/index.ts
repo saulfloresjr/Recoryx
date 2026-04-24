@@ -295,6 +295,10 @@ export interface RecoryxConfig {
   assistantModel: string;
   /** Number of retrieved chunks passed to the assistant */
   contextTopK: number;
+  /** Path to the persisted context history snapshots */
+  contextHistoryPath: string;
+  /** Maximum number of stored context snapshots */
+  contextHistoryLimit: number;
   /** Model used for second-stage reranking */
   rerankModel: string;
   /** Number of retrieved candidates to rerank */

@@ -90,9 +90,14 @@ program
 program
   .command("context [query]")
   .description("Summarize current work context across notes and workspace")
-  .action(async (query?: string) => {
+  .option("--since-last", "Show changes since the previous saved snapshot for this query")
+  .option("--no-save-snapshot", "Do not save this context run into local history")
+  .action(async (query: string | undefined, options) => {
     try {
-      await contextCommand(query);
+      await contextCommand(query, {
+        sinceLast: Boolean(options.sinceLast),
+        saveSnapshot: options.saveSnapshot,
+      });
     } catch (err) {
       console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
       process.exit(1);

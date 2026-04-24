@@ -1,4 +1,12 @@
 import chalk from "chalk";
+import {
+  createContextSnapshot,
+  diffContextSnapshots,
+  findLatestContextSnapshot,
+  hasContextDiff,
+  saveContextSnapshot,
+  type ContextSnapshotDiff,
+} from "../../context/history.js";
 import { OpenAIContextAssistant } from "../../context/index.js";
 import { collectGitContext } from "../../git/index.js";
 import {
@@ -8,9 +16,47 @@ import {
   runSearchPipeline,
 } from "../../search/index.js";
 import type { ContextSummary } from "../../context/index.js";
-import type { GitContext } from "../../types/index.js";
-import type { EmbeddedChunk, SearchResult } from "../../types/index.js";
+import type { EmbeddedChunk, GitContext, GraphIndex, SearchResult } from "../../types/index.js";
 import { loadConfig } from "../../utils/config.js";
+
+const CONCEPT_STOP_WORDS = new Set([
+  "and",
+  "app",
+  "cli",
+  "cmd",
+  "commands",
+  "context",
+  "data",
+  "dist",
+  "docs",
+  "file",
+  "files",
+  "git",
+  "index",
+  "json",
+  "js",
+  "jsx",
+  "md",
+  "notes",
+  "openai",
+  "package",
+  "phase",
+  "phases",
+  "readme",
+  "repo",
+  "src",
+  "test",
+  "ts",
+  "tsx",
+  "txt",
+  "types",
+  "workspace",
+]);
+
+interface ContextCommandOptions {
+  sinceLast?: boolean;
+  saveSnapshot?: boolean;
+}
 
 function uniqueSources(results: SearchResult[], sourceType: "note" | "workspace"): string[] {
   return [...new Set(
@@ -81,25 +127,99 @@ function recentWorkspaceFilesFromStore(chunks: EmbeddedChunk[]): string[] {
     .map((entry) => entry.source);
 }
 
-function connectedConcepts(results: SearchResult[]): string[] {
-  const counts = new Map<string, number>();
+function normalizeConcept(raw: string): string | null {
+  const normalized = raw.trim().toLowerCase();
+  if (!normalized) return null;
+  if (normalized.length < 3) return null;
+  if (CONCEPT_STOP_WORDS.has(normalized)) return null;
+  if (/^\d+$/.test(normalized)) return null;
+  return normalized;
+}
 
-  for (const result of results) {
-    for (const tag of result.chunk.tags) {
-      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+function sourceConceptTokens(source: string): string[] {
+  return source
+    .split(/[\/._\-\s]+/)
+    .map(normalizeConcept)
+    .filter((token): token is string => token !== null);
+}
+
+function edgeConceptWeight(type: "context" | "similarity" | "manual"): number {
+  switch (type) {
+    case "manual":
+      return 1.2;
+    case "similarity":
+      return 0.9;
+    case "context":
+    default:
+      return 0.6;
+  }
+}
+
+function connectedConcepts(
+  results: SearchResult[],
+  chunks: EmbeddedChunk[],
+  graph: GraphIndex | null
+): string[] {
+  const scores = new Map<string, number>();
+  const sourcesByConcept = new Map<string, Set<string>>();
+  const chunkById = new Map(chunks.map((chunk) => [chunk.id, chunk]));
+
+  function addConcepts(concepts: string[], weight: number, source: string): void {
+    for (const rawConcept of concepts) {
+      const concept = normalizeConcept(rawConcept);
+      if (!concept) continue;
+      scores.set(concept, (scores.get(concept) ?? 0) + weight);
+      const sources = sourcesByConcept.get(concept) ?? new Set<string>();
+      sources.add(source);
+      sourcesByConcept.set(concept, sources);
     }
   }
 
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
+  for (const result of results) {
+    const directWeight = Math.max(result.finalScore, result.score, 0.1);
+    addConcepts(result.chunk.tags, directWeight * 2, result.chunk.source);
+    addConcepts(sourceConceptTokens(result.chunk.source), directWeight * 0.8, result.chunk.source);
+  }
+
+  if (graph) {
+    for (const result of results.slice(0, 3)) {
+      const neighbors = (graph.adjacency[result.chunk.id] ?? []).slice(0, 3);
+      for (const neighbor of neighbors) {
+        const neighborChunk = chunkById.get(neighbor.targetId);
+        if (!neighborChunk) continue;
+
+        const neighborWeight =
+          Math.max(result.finalScore, result.score, 0.1) *
+          neighbor.weight *
+          edgeConceptWeight(neighbor.type);
+
+        addConcepts(neighborChunk.tags, neighborWeight, neighborChunk.source);
+        addConcepts(
+          sourceConceptTokens(neighborChunk.source),
+          neighborWeight * 0.5,
+          neighborChunk.source
+        );
+      }
+    }
+  }
+
+  return [...scores.entries()]
+    .map(([concept, score]) => ({
+      concept,
+      score: score + ((sourcesByConcept.get(concept)?.size ?? 0) - 1) * 0.35,
+      sourceCount: sourcesByConcept.get(concept)?.size ?? 0,
+    }))
+    .sort((a, b) => b.score - a.score || b.sourceCount - a.sourceCount || a.concept.localeCompare(b.concept))
     .slice(0, 5)
-    .map(([tag]) => tag);
+    .map(({ concept }) => concept);
 }
 
 function fallbackSummary(
   results: SearchResult[],
   recentFiles: string[],
-  git: GitContext
+  git: GitContext,
+  chunks: EmbeddedChunk[],
+  graph: GraphIndex | null
 ): ContextSummary {
   return {
     answer:
@@ -114,7 +234,7 @@ function fallbackSummary(
     relevantFiles: uniqueSources(results, "workspace").slice(0, 5),
     relevantNotes: uniqueSources(results, "note").slice(0, 5),
     recentFiles,
-    connectedConcepts: connectedConcepts(results),
+    connectedConcepts: connectedConcepts(results, chunks, graph),
   };
 }
 
@@ -200,9 +320,58 @@ function printList(label: string, items: string[]): void {
   console.log();
 }
 
-export async function contextCommand(query?: string): Promise<void> {
+function printSnapshotDiff(diff: ContextSnapshotDiff): void {
+  console.log(chalk.bold.cyan("Changes Since Last Snapshot") + chalk.dim(` (${diff.previousCreatedAt})`));
+
+  if (!hasContextDiff(diff)) {
+    console.log("  No major changes since the previous saved snapshot.");
+    console.log();
+    return;
+  }
+
+  if (diff.branchChanged) {
+    console.log(
+      `  Branch: ${diff.branchChanged.from ?? "none"} -> ${diff.branchChanged.to ?? "none"}`
+    );
+  }
+
+  const sections: Array<{ label: string; items: string[] }> = [
+    { label: "New Commits", items: diff.newCommits },
+    { label: "New Changed Files", items: diff.newChangedFiles },
+    { label: "Resolved Changed Files", items: diff.resolvedChangedFiles },
+    { label: "Added Relevant Files", items: diff.addedRelevantFiles },
+    { label: "Removed Relevant Files", items: diff.removedRelevantFiles },
+    { label: "Added Relevant Notes", items: diff.addedRelevantNotes },
+    { label: "Removed Relevant Notes", items: diff.removedRelevantNotes },
+    { label: "Added Concepts", items: diff.addedConcepts },
+    { label: "Removed Concepts", items: diff.removedConcepts },
+    { label: "Added Next Actions", items: diff.addedNextActions },
+    { label: "Removed Next Actions", items: diff.removedNextActions },
+    { label: "Added Blockers", items: diff.addedBlockers },
+    { label: "Removed Blockers", items: diff.removedBlockers },
+  ];
+
+  for (const section of sections) {
+    if (section.items.length === 0) continue;
+    console.log(chalk.dim(`  ${section.label}`));
+    for (const item of section.items) {
+      console.log(`    - ${item}`);
+    }
+  }
+
+  console.log();
+}
+
+export async function contextCommand(
+  query?: string,
+  options: ContextCommandOptions = {}
+): Promise<void> {
   const config = loadConfig();
   const prompt = query || "what was I working on?";
+  const shouldSaveSnapshot = options.saveSnapshot ?? true;
+  const previousSnapshot = options.sinceLast
+    ? await findLatestContextSnapshot(config.contextHistoryPath, prompt)
+    : null;
 
   const store = await loadStore(config.storePath);
   const annIndex = await loadAnnIndex(config.annPath);
@@ -232,7 +401,9 @@ export async function contextCommand(query?: string): Promise<void> {
   const deterministicSummary = fallbackSummary(
     response.results,
     recentWorkspaceFilesFromStore(store.chunks),
-    gitContext
+    gitContext,
+    store.chunks,
+    graphIndex
   );
   let summary = deterministicSummary;
 
@@ -267,10 +438,11 @@ export async function contextCommand(query?: string): Promise<void> {
     relevantFiles: deterministicSummary.relevantFiles,
     relevantNotes: deterministicSummary.relevantNotes,
     recentFiles: deterministicSummary.recentFiles,
-    connectedConcepts:
-      summary.connectedConcepts.length > 0
-        ? summary.connectedConcepts
-        : deterministicSummary.connectedConcepts,
+    connectedConcepts: mergeUnique(
+      deterministicSummary.connectedConcepts,
+      summary.connectedConcepts,
+      5
+    ),
   };
 
   console.log();
@@ -278,6 +450,16 @@ export async function contextCommand(query?: string): Promise<void> {
   console.log(chalk.dim("─".repeat(60)));
   console.log(`  ${summary.answer}`);
   console.log();
+
+  const currentSnapshot = createContextSnapshot(prompt, summary);
+
+  if (options.sinceLast && previousSnapshot) {
+    printSnapshotDiff(diffContextSnapshots(previousSnapshot, currentSnapshot));
+  } else if (options.sinceLast) {
+    console.log(chalk.bold.cyan("Changes Since Last Snapshot"));
+    console.log("  No previous snapshot found for this query.");
+    console.log();
+  }
 
   printList("Next Actions", summary.nextActions);
   printList("Blockers", summary.blockers);
@@ -288,4 +470,12 @@ export async function contextCommand(query?: string): Promise<void> {
   printList("Relevant Notes", summary.relevantNotes);
   printList("Recent Files", summary.recentFiles);
   printList("Connected Concepts", summary.connectedConcepts);
+
+  if (shouldSaveSnapshot) {
+    await saveContextSnapshot(
+      config.contextHistoryPath,
+      currentSnapshot,
+      config.contextHistoryLimit
+    );
+  }
 }
