@@ -163,6 +163,7 @@ export function loadConfig(): RecoryxConfig {
     graphSeedCount,
     graphNeighborCount,
     assistantModel: process.env.ASSISTANT_MODEL || "gpt-4o-mini",
+    agentModel: process.env.AGENT_MODEL || process.env.ASSISTANT_MODEL || "gpt-4o-mini",
     contextTopK,
     contextHistoryPath:
       process.env.CONTEXT_HISTORY_PATH || "./.recoryx/context-history.json",

@@ -11,6 +11,7 @@
     "build": "tsc",
     "dev": "tsx src/cli/index.ts",
     "index": "tsx src/cli/index.ts index",
+    "agent": "tsx src/cli/index.ts agent",
     "search": "tsx src/cli/index.ts search",
     "chunks": "tsx src/cli/index.ts chunks",
     "context": "tsx src/cli/index.ts context",
@@ -22,6 +23,7 @@
   },
   "dependencies": {
     "@langchain/core": "^1.1.41",
+    "@langchain/openai": "^1.4.4",
     "chalk": "^5.3.0",
     "commander": "^12.1.0",
     "csv-parse": "^6.2.1",

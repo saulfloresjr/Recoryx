@@ -316,6 +316,8 @@ export interface RecoryxConfig {
   graphNeighborCount: number;
   /** Model used for context-aware assistant responses */
   assistantModel: string;
+  /** Model used for LangChain agent routing */
+  agentModel: string;
   /** Number of retrieved chunks passed to the assistant */
   contextTopK: number;
   /** Path to the persisted context history snapshots */

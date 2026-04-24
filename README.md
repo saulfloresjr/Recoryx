@@ -88,6 +88,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | Command | Description |
 |---------|-------------|
 | `npm run index -- <core\|project>` | Ingest and embed one corpus |
+| `npm run agent -- "<query>"` | Route a request to the right Recoryx workflow |
 | `npm run search -- "<query>"` | Search the project corpus by default |
 | `npm run chunks [source]` | Print indexed chunks for auditing |
 | `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
@@ -108,6 +109,9 @@ npx tsx src/cli/index.ts index project --dir ./client-workspace
 
 # Limit number of results
 npx tsx src/cli/index.ts search "query" --top-k 3
+
+# Let the agent route to search, context, resume, or tool help
+npx tsx src/cli/index.ts agent "what was I working on?"
 
 # Search across both corpora
 npx tsx src/cli/index.ts search "query" --corpus all
@@ -333,6 +337,8 @@ By default, each `context` run also saves a local snapshot at `.recoryx/context-
 
 Use `recoryx resume` to restore the latest saved snapshot for a corpus after restarting your terminal or machine. This gives you continuity from local saved state even though the assistant model itself is stateless.
 
+Use `recoryx agent` when you want the system to choose between search, context recovery, resume, and tool discovery for you. This is the first LangChain-powered routing layer above the deterministic Recoryx commands.
+
 The `project` corpus excludes the configured `core` directory automatically when the core notes live inside your repo, so active indexing stays focused on current work.
 
 ### Storage
@@ -385,6 +391,7 @@ All settings can be configured via `.env`:
 | `GRAPH_DELTA` | `0.15` | Relative weight for graph proximity |
 | `CORE_GRAPH_PATH` | `./.recoryx/core-graph.json` | Where to save the core graph index |
 | `PROJECT_GRAPH_PATH` | `./.recoryx/project-graph.json` | Where to save the project graph index |
+| `AGENT_MODEL` | `gpt-4o-mini` | Model used for LangChain routing |
 | `GRAPH_SIMILARITY_NEIGHBORS` | `2` | Similarity edges per chunk |
 | `GRAPH_SIMILARITY_THRESHOLD` | `0.75` | Minimum similarity for graph edges |
 | `GRAPH_SEED_COUNT` | `3` | Number of retrieved seeds to expand |

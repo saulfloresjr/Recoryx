@@ -15,6 +15,7 @@
 
 import { Command } from "commander";
 import chalk from "chalk";
+import { agentCommand } from "./commands/agent-cmd.js";
 import { benchmarkCommand } from "./commands/benchmark-cmd.js";
 import { chunksCommand } from "./commands/chunks-cmd.js";
 import { contextCommand } from "./commands/context-cmd.js";
@@ -39,6 +40,7 @@ program.addHelpText(
   helpExamples([
     "recoryx index core",
     "recoryx index project",
+    'recoryx agent "what was I working on?"',
     'recoryx search "phase 8 snapshots" --corpus project',
     'recoryx search "belief identity behavior" --corpus core',
     "recoryx tools",
@@ -145,6 +147,39 @@ chunksProgram.addHelpText(
     "recoryx chunks --corpus project",
     "recoryx chunks belief.md --corpus core",
     "recoryx chunks src/cli/index.ts --corpus project --limit 5",
+  ])
+);
+
+const agentProgram = program
+  .command("agent <query>")
+  .description("Route a natural-language request to the right Recoryx workflow")
+  .option("--corpus <name>", "Corpus scope for routing: core, project, or all", "project")
+  .option("-k, --top-k <number>", "Number of search results when routed to search", "5")
+  .option("--since-last", "Pass through snapshot diffing when routed to context")
+  .option("--no-save-snapshot", "Do not save a snapshot when routed to context")
+  .option("--allow-write", "Reserved for future write-capable routes", false)
+  .action(async (query: string, options) => {
+    try {
+      await agentCommand(query, {
+        corpus: options.corpus,
+        topK: parseInt(options.topK, 10),
+        sinceLast: Boolean(options.sinceLast),
+        saveSnapshot: options.saveSnapshot,
+        allowWrite: Boolean(options.allowWrite),
+      });
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+agentProgram.addHelpText(
+  "after",
+  helpExamples([
+    'recoryx agent "what was I working on?"',
+    'recoryx agent "what matters right now?" --corpus all',
+    'recoryx agent "belief identity behavior" --corpus core',
+    'recoryx agent "show me the available commands"',
   ])
 );
 
