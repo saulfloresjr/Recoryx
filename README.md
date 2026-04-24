@@ -93,6 +93,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | `npm run chunks [source]` | Print indexed chunks for auditing |
 | `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
 | `npm run resume` | Restore the most recent saved workstream snapshot |
+| `npm run resume-workflow` | Run the LangGraph-based recovery workflow |
 | `npm run tools` | List registered LangChain tools for workflows |
 | `npm run benchmark -- "<query>"` | Compare exact search vs ANN search |
 | `npm run clean` | Delete the vector store, ANN index, and graph index |
@@ -124,6 +125,9 @@ npx tsx src/cli/index.ts chunks behavior.md --limit 10 --text-length 300
 # Resume the last saved project workstream after a restart
 npx tsx src/cli/index.ts resume
 npx tsx src/cli/index.ts resume --corpus all
+
+# Run the graph-based recovery workflow
+npx tsx src/cli/index.ts resume-workflow
 ```
 
 ### Open-Source Export
@@ -336,6 +340,8 @@ npm run context -- "what matters right now?" --corpus all
 By default, each `context` run also saves a local snapshot at `.recoryx/context-history.json`. Use `--since-last` to compare the current output against the most recent saved snapshot for the same query and corpus selection.
 
 Use `recoryx resume` to restore the latest saved snapshot for a corpus after restarting your terminal or machine. This gives you continuity from local saved state even though the assistant model itself is stateless.
+
+Use `recoryx resume-workflow` when you want a fuller recovery pass that combines the latest snapshot, current git drift, and fresh retrieval evidence through a LangGraph workflow.
 
 Use `recoryx agent` when you want the system to choose between search, context recovery, resume, and tool discovery for you. This is the first LangChain-powered routing layer above the deterministic Recoryx commands.
 

@@ -21,6 +21,7 @@ import { chunksCommand } from "./commands/chunks-cmd.js";
 import { contextCommand } from "./commands/context-cmd.js";
 import { indexCommand } from "./commands/index-cmd.js";
 import { resumeCommand } from "./commands/resume-cmd.js";
+import { resumeWorkflowCommand } from "./commands/resume-workflow-cmd.js";
 import { searchCommand } from "./commands/search-cmd.js";
 import { toolsCommand } from "./commands/tools-cmd.js";
 
@@ -46,6 +47,7 @@ program.addHelpText(
     "recoryx tools",
     'recoryx context "what was I working on?"',
     "recoryx resume",
+    "recoryx resume-workflow",
     'recoryx context "what matters right now?" --corpus all --since-last',
     "recoryx chunks --corpus project",
   ])
@@ -231,6 +233,28 @@ resumeProgram.addHelpText(
     "recoryx resume",
     "recoryx resume --corpus project",
     "recoryx resume --corpus all",
+  ])
+);
+
+const resumeWorkflowProgram = program
+  .command("resume-workflow")
+  .description("Run the LangGraph-based recovery workflow for the latest saved snapshot")
+  .option("--corpus <name>", "Snapshot scope to recover: core, project, or all", "project")
+  .action(async (options) => {
+    try {
+      await resumeWorkflowCommand({ corpus: options.corpus });
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+resumeWorkflowProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx resume-workflow",
+    "recoryx resume-workflow --corpus project",
+    "recoryx resume-workflow --corpus all",
   ])
 );
 
