@@ -21,6 +21,7 @@ import { contextCommand } from "./commands/context-cmd.js";
 import { indexCommand } from "./commands/index-cmd.js";
 import { resumeCommand } from "./commands/resume-cmd.js";
 import { searchCommand } from "./commands/search-cmd.js";
+import { toolsCommand } from "./commands/tools-cmd.js";
 
 const program = new Command();
 
@@ -40,6 +41,7 @@ program.addHelpText(
     "recoryx index project",
     'recoryx search "phase 8 snapshots" --corpus project',
     'recoryx search "belief identity behavior" --corpus core',
+    "recoryx tools",
     'recoryx context "what was I working on?"',
     "recoryx resume",
     'recoryx context "what matters right now?" --corpus all --since-last',
@@ -194,6 +196,25 @@ resumeProgram.addHelpText(
     "recoryx resume",
     "recoryx resume --corpus project",
     "recoryx resume --corpus all",
+  ])
+);
+
+const toolsProgram = program
+  .command("tools")
+  .description("List the registered LangChain tools for Recoryx workflows")
+  .action(async () => {
+    try {
+      await toolsCommand();
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+toolsProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx tools",
   ])
 );
 

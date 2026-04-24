@@ -92,6 +92,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | `npm run chunks [source]` | Print indexed chunks for auditing |
 | `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
 | `npm run resume` | Restore the most recent saved workstream snapshot |
+| `npm run tools` | List registered LangChain tools for workflows |
 | `npm run benchmark -- "<query>"` | Compare exact search vs ANN search |
 | `npm run clean` | Delete the vector store, ANN index, and graph index |
 | `npm run export:oss -- --out ../recoryx-oss --force` | Export a GitHub-safe repo copy |

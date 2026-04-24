@@ -15,11 +15,13 @@
     "chunks": "tsx src/cli/index.ts chunks",
     "context": "tsx src/cli/index.ts context",
     "resume": "tsx src/cli/index.ts resume",
+    "tools": "tsx src/cli/index.ts tools",
     "benchmark": "tsx src/cli/index.ts benchmark",
     "clean": "rm -rf dist .recoryx/store.json .recoryx/ann-index.json .recoryx/graph.json .recoryx/core-store.json .recoryx/project-store.json .recoryx/core-ann-index.json .recoryx/project-ann-index.json .recoryx/core-graph.json .recoryx/project-graph.json .recoryx/context-history.json",
     "export:oss": "node scripts/export-oss.js"
   },
   "dependencies": {
+    "@langchain/core": "^1.1.41",
     "chalk": "^5.3.0",
     "commander": "^12.1.0",
     "csv-parse": "^6.2.1",
@@ -28,7 +30,8 @@
     "jszip": "^3.10.1",
     "mammoth": "^1.12.0",
     "openai": "^4.73.0",
-    "pdf-parse": "^2.4.5"
+    "pdf-parse": "^2.4.5",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/html-to-text": "^9.0.4",
