@@ -58,6 +58,12 @@ interface ContextCommandOptions {
   saveSnapshot?: boolean;
 }
 
+function isWorkRecoveryQuery(query: string): boolean {
+  return /what was i working on|what am i working on|current work|recent work|what changed/i.test(
+    query.trim().toLowerCase()
+  );
+}
+
 function uniqueSources(results: SearchResult[], sourceType: "note" | "workspace"): string[] {
   return [...new Set(
     results
@@ -214,7 +220,57 @@ function connectedConcepts(
     .map(({ concept }) => concept);
 }
 
+function summarizeCommitSubjects(commits: string[]): string[] {
+  return commits
+    .map((commit) => commit.replace(/^[a-f0-9]+\s+/i, "").trim())
+    .filter(Boolean);
+}
+
+function joinList(items: string[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0]!;
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+function inferAnswer(query: string, results: SearchResult[], git: GitContext): string {
+  const commitSubjects = summarizeCommitSubjects(git.recentCommits).slice(0, 3);
+  const changedFiles = git.changedFiles.slice(0, 3);
+  const noteSources = uniqueSources(results, "note").slice(0, 2);
+  const branchPrefix = git.branchName ? `On ${git.branchName}, ` : "Recently, ";
+
+  if (isWorkRecoveryQuery(query)) {
+    if (commitSubjects.length > 0) {
+      const noteSuffix =
+        noteSources.length > 0
+          ? ` Indexed notes still cluster around ${joinList(noteSources)}.`
+          : "";
+      const changeSuffix =
+        changedFiles.length > 0
+          ? ` Active uncommitted changes are in ${joinList(changedFiles)}.`
+          : "";
+
+      return `${branchPrefix}you were recently working on ${joinList(commitSubjects)}.${changeSuffix}${noteSuffix}`;
+    }
+
+    if (changedFiles.length > 0) {
+      return `${branchPrefix}you were actively editing ${joinList(changedFiles)}.`;
+    }
+  }
+
+  if (changedFiles.length > 0) {
+    return `${branchPrefix}your active changes are centered on ${joinList(changedFiles)}.`;
+  }
+
+  if (results.length > 0) {
+    return `The strongest current context is around ${results[0].chunk.source}, with nearby supporting material in the retrieved results.`;
+  }
+
+  return "No relevant context found.";
+}
+
 function fallbackSummary(
+  query: string,
   results: SearchResult[],
   recentFiles: string[],
   git: GitContext,
@@ -222,10 +278,7 @@ function fallbackSummary(
   graph: GraphIndex | null
 ): ContextSummary {
   return {
-    answer:
-      results.length > 0
-        ? `The strongest current context is around ${results[0].chunk.source}, with nearby supporting material in the retrieved results.`
-        : "No relevant context found.",
+    answer: inferAnswer(query, results, git),
     nextActions: inferNextActions(results, recentFiles, git),
     blockers: inferBlockers(results, git),
     changedFiles: git.changedFiles.slice(0, 8),
@@ -362,6 +415,22 @@ function printSnapshotDiff(diff: ContextSnapshotDiff): void {
   console.log();
 }
 
+function selectAnswer(
+  query: string,
+  deterministicAnswer: string,
+  modelAnswer: string,
+  git: GitContext
+): string {
+  if (
+    isWorkRecoveryQuery(query) &&
+    (git.changedFiles.length > 0 || git.recentCommits.length > 0)
+  ) {
+    return deterministicAnswer;
+  }
+
+  return modelAnswer || deterministicAnswer;
+}
+
 export async function contextCommand(
   query?: string,
   options: ContextCommandOptions = {}
@@ -399,6 +468,7 @@ export async function contextCommand(
   );
 
   const deterministicSummary = fallbackSummary(
+    prompt,
     response.results,
     recentWorkspaceFilesFromStore(store.chunks),
     gitContext,
@@ -427,6 +497,7 @@ export async function contextCommand(
 
   summary = {
     ...summary,
+    answer: selectAnswer(prompt, deterministicSummary.answer, summary.answer, gitContext),
     nextActions: mergeUnique(deterministicSummary.nextActions, summary.nextActions, 3),
     blockers:
       summary.blockers.length > 0
