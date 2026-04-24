@@ -23,8 +23,10 @@ import { chunksCommand } from "./commands/chunks-cmd.js";
 import { contextCommand } from "./commands/context-cmd.js";
 import { denyCommand } from "./commands/deny-cmd.js";
 import { indexCommand } from "./commands/index-cmd.js";
+import { jobsCommand } from "./commands/jobs-cmd.js";
 import { resumeCommand } from "./commands/resume-cmd.js";
 import { resumeWorkflowCommand } from "./commands/resume-workflow-cmd.js";
+import { runJobsCommand } from "./commands/run-jobs-cmd.js";
 import { searchCommand } from "./commands/search-cmd.js";
 import { toolsCommand } from "./commands/tools-cmd.js";
 
@@ -46,6 +48,7 @@ program.addHelpText(
     "recoryx index project",
     'recoryx agent "what was I working on?"',
     "recoryx approvals",
+    "recoryx jobs",
     'recoryx search "phase 8 snapshots" --corpus project',
     'recoryx search "belief identity behavior" --corpus core',
     "recoryx tools",
@@ -217,9 +220,10 @@ const approveProgram = program
   .command("approve <id>")
   .description("Approve a pending request and execute its action")
   .option("--note <text>", "Optional note explaining the approval")
+  .option("--background", "Queue the approved action as a background job")
   .action(async (id: string, options) => {
     try {
-      await approveCommand(id, options.note);
+      await approveCommand(id, options.note, Boolean(options.background));
     } catch (err) {
       console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
       process.exit(1);
@@ -230,6 +234,7 @@ approveProgram.addHelpText(
   "after",
   helpExamples([
     "recoryx approve <request-id>",
+    "recoryx approve <request-id> --background",
   ])
 );
 
@@ -250,6 +255,49 @@ denyProgram.addHelpText(
   "after",
   helpExamples([
     "recoryx deny <request-id>",
+  ])
+);
+
+const jobsProgram = program
+  .command("jobs")
+  .description("List background jobs")
+  .option("--status <status>", "Filter by status: queued, running, completed, or failed")
+  .action(async (options) => {
+    try {
+      await jobsCommand(options.status);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+jobsProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx jobs",
+    "recoryx jobs --status queued",
+  ])
+);
+
+const runJobsProgram = program
+  .command("run-jobs")
+  .description("Run queued background jobs")
+  .option("--limit <number>", "Maximum number of queued jobs to run")
+  .action(async (options) => {
+    try {
+      const limit = options.limit ? parseInt(options.limit, 10) : undefined;
+      await runJobsCommand(limit);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+runJobsProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx run-jobs",
+    "recoryx run-jobs --limit 1",
   ])
 );
 

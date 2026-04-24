@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { enqueueJob } from "../jobs/store.js";
 import { indexCorpus } from "../../indexing/index.js";
 import type { CorpusName, RecoryxConfig } from "../../types/index.js";
 
@@ -184,4 +185,41 @@ export async function approveAndExecuteRequest(
   });
 
   return approval;
+}
+
+export async function approveAndQueueRequest(
+  approvalsPath: string,
+  jobsPath: string,
+  id: string,
+  note?: string
+): Promise<{ approval: ApprovalRequest; jobId: string }> {
+  const store = await loadApprovalStore(approvalsPath);
+  const approval = store.approvals.find((entry) => entry.id === id);
+  if (!approval) {
+    throw new Error(`Approval request ${id} was not found.`);
+  }
+
+  if (approval.status !== "pending") {
+    throw new Error(`Approval request ${id} is ${approval.status} and cannot be queued.`);
+  }
+
+  const job = await enqueueJob(jobsPath, {
+    action: approval.action,
+    payload: approval.payload,
+    sourceApprovalId: approval.id,
+  });
+
+  approval.status = "approved";
+  approval.updatedAt = new Date().toISOString();
+  approval.decisionNote = note ?? null;
+  approval.executionSummary = `Queued as job ${job.id}.`;
+  approval.error = null;
+
+  await saveApprovalStore(approvalsPath, {
+    version: CURRENT_VERSION,
+    updatedAt: approval.updatedAt,
+    approvals: store.approvals,
+  });
+
+  return { approval, jobId: job.id };
 }
