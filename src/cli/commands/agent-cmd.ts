@@ -1,6 +1,10 @@
 import chalk from "chalk";
 import { createApprovalRequest } from "../../agents/approvals/store.js";
 import { routeAgentQuery } from "../../agents/router.js";
+import {
+  appendTraceEvent,
+  createTraceSubjectId,
+} from "../../agents/tracing/store.js";
 import { parseCorpusName, parseCorpusSelection } from "../../corpus/index.js";
 import { loadConfig } from "../../utils/config.js";
 import { contextCommand } from "./context-cmd.js";
@@ -22,20 +26,47 @@ export async function agentCommand(
 ): Promise<void> {
   const config = loadConfig();
   const corpus = parseCorpusSelection(options.corpus, "project");
+  const traceId = createTraceSubjectId("agent");
   const route = await routeAgentQuery(query, corpus, config);
+
+  await appendTraceEvent(config.tracesPath, {
+    subjectId: traceId,
+    subjectType: "agent",
+    type: "agent.route.selected",
+    payload: {
+      query,
+      corpus,
+      intent: route.intent,
+      source: route.source,
+      reason: route.reason,
+    },
+  });
 
   console.log();
   console.log(chalk.bold.cyan("🧠 Agent Router"));
   console.log(chalk.dim("─".repeat(60)));
+  console.log(chalk.dim(`  trace: ${traceId}`));
   console.log(chalk.dim(`  intent: ${route.intent}  source: ${route.source}`));
   console.log(chalk.dim(`  reason: ${route.reason}`));
   console.log();
 
   switch (route.intent) {
     case "resume":
+      await appendTraceEvent(config.tracesPath, {
+        subjectId: traceId,
+        subjectType: "agent",
+        type: "agent.route.executed",
+        payload: { intent: route.intent },
+      });
       await resumeCommand({ corpus: options.corpus });
       return;
     case "context":
+      await appendTraceEvent(config.tracesPath, {
+        subjectId: traceId,
+        subjectType: "agent",
+        type: "agent.route.executed",
+        payload: { intent: route.intent },
+      });
       await contextCommand(query, {
         corpus: options.corpus,
         sinceLast: options.sinceLast,
@@ -43,6 +74,12 @@ export async function agentCommand(
       });
       return;
     case "tools":
+      await appendTraceEvent(config.tracesPath, {
+        subjectId: traceId,
+        subjectType: "agent",
+        type: "agent.route.executed",
+        payload: { intent: route.intent },
+      });
       await toolsCommand();
       return;
     case "index":
@@ -63,10 +100,22 @@ export async function agentCommand(
       console.log();
       console.log(chalk.dim(`  Approve: recoryx approve ${approval.id}`));
       console.log(chalk.dim(`  Deny:    recoryx deny ${approval.id}`));
+      await appendTraceEvent(config.tracesPath, {
+        subjectId: traceId,
+        subjectType: "agent",
+        type: "agent.route.executed",
+        payload: { intent: route.intent, approvalId: approval.id },
+      });
       console.log();
       return;
     case "search":
     default:
+      await appendTraceEvent(config.tracesPath, {
+        subjectId: traceId,
+        subjectType: "agent",
+        type: "agent.route.executed",
+        payload: { intent: route.intent },
+      });
       await searchCommand(query, options.topK, options.corpus);
   }
 }

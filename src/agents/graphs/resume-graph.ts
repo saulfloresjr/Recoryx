@@ -6,6 +6,7 @@ import {
   getWorkflowRun,
   updateWorkflowRun,
 } from "../state/store.js";
+import { appendTraceEvent } from "../tracing/store.js";
 import { loadConfig } from "../../utils/config.js";
 import {
   gitStatusService,
@@ -32,6 +33,14 @@ const ResumeGraphState = Annotation.Root({
 async function markWorkflowNode(runId: string, nodeName: string): Promise<void> {
   const config = loadConfig();
   await updateWorkflowRun(config.workflowStatePath, runId, { currentNode: nodeName });
+  await appendTraceEvent(config.tracesPath, {
+    subjectId: runId,
+    subjectType: "workflow",
+    type: "workflow.node.enter",
+    payload: {
+      node: nodeName,
+    },
+  });
 }
 
 function fallbackResumeBrief(state: typeof ResumeGraphState.State) {
@@ -158,6 +167,17 @@ export async function runResumeGraph(
         corpus,
       });
 
+  await appendTraceEvent(config.tracesPath, {
+    subjectId: run.id,
+    subjectType: "workflow",
+    type: continueFromRunId ? "workflow.restarted" : "workflow.started",
+    payload: {
+      workflowType: "resume",
+      corpus,
+      continueFromRunId: continueFromRunId ?? null,
+    },
+  });
+
   try {
     const result = await resumeGraph.invoke({
       runId: run.id,
@@ -180,6 +200,19 @@ export async function runResumeGraph(
       error: null,
     });
 
+    await appendTraceEvent(config.tracesPath, {
+      subjectId: run.id,
+      subjectType: "workflow",
+      type: "workflow.completed",
+      payload: {
+        workflowType: "resume",
+        corpus: result.corpus,
+        answer: result.brief.answer,
+        nextActions: result.brief.nextActions,
+        focusFiles: result.brief.focusFiles,
+      },
+    });
+
     return {
       runId: run.id,
       corpus: result.corpus,
@@ -193,6 +226,16 @@ export async function runResumeGraph(
       status: "failed",
       completedAt: new Date().toISOString(),
       error: (error as Error).message,
+    });
+    await appendTraceEvent(config.tracesPath, {
+      subjectId: run.id,
+      subjectType: "workflow",
+      type: "workflow.failed",
+      payload: {
+        workflowType: "resume",
+        corpus,
+        error: (error as Error).message,
+      },
     });
     throw error;
   }

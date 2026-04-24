@@ -328,6 +328,8 @@ export interface RecoryxConfig {
   jobsPath: string;
   /** Path to persisted workflow run state */
   workflowStatePath: string;
+  /** Path to persisted trace events */
+  tracesPath: string;
   /** Maximum number of stored context snapshots */
   contextHistoryLimit: number;
   /** Model used for second-stage reranking */

@@ -92,6 +92,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | `npm run approvals` | List approval requests for gated write actions |
 | `npm run jobs` | List queued and completed background jobs |
 | `npm run workflows` | Inspect persisted workflow runs |
+| `npm run trace -- <id>` | Inspect trace events for an agent or workflow run |
 | `npm run search -- "<query>"` | Search the project corpus by default |
 | `npm run chunks [source]` | Print indexed chunks for auditing |
 | `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
@@ -130,6 +131,9 @@ npx tsx src/cli/index.ts run-jobs
 # Inspect persisted workflow runs
 npx tsx src/cli/index.ts workflows
 npx tsx src/cli/index.ts workflows <workflow-id>
+
+# Inspect agent or workflow traces
+npx tsx src/cli/index.ts trace <id>
 
 # Search across both corpora
 npx tsx src/cli/index.ts search "query" --corpus all
@@ -362,6 +366,8 @@ Use `recoryx resume-workflow` when you want a fuller recovery pass that combines
 
 Workflow runs are now persisted locally, so you can inspect them with `recoryx workflows` and rerun a prior recovery flow with `recoryx resume-workflow --continue <workflow-id>`.
 
+Trace events are also persisted locally so routing and workflow execution can be audited afterward with `recoryx trace <id>`.
+
 Use `recoryx agent` when you want the system to choose between search, context recovery, resume, and tool discovery for you. This is the first LangChain-powered routing layer above the deterministic Recoryx commands.
 
 When a routed workflow wants to perform a write-capable action such as re-indexing a corpus, Recoryx now creates an approval request instead of acting immediately. Review it with `recoryx approvals`, then explicitly run `recoryx approve <id>` or `recoryx deny <id>`.
@@ -424,6 +430,7 @@ All settings can be configured via `.env`:
 | `APPROVALS_PATH` | `./.recoryx/approvals.json` | Where to store approval requests |
 | `JOBS_PATH` | `./.recoryx/jobs.json` | Where to store queued background jobs |
 | `WORKFLOW_STATE_PATH` | `./.recoryx/workflows.json` | Where to store persisted workflow runs |
+| `TRACES_PATH` | `./.recoryx/traces.json` | Where to store trace events |
 | `GRAPH_SIMILARITY_NEIGHBORS` | `2` | Similarity edges per chunk |
 | `GRAPH_SIMILARITY_THRESHOLD` | `0.75` | Minimum similarity for graph edges |
 | `GRAPH_SEED_COUNT` | `3` | Number of retrieved seeds to expand |

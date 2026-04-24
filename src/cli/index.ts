@@ -28,6 +28,7 @@ import { resumeCommand } from "./commands/resume-cmd.js";
 import { resumeWorkflowCommand } from "./commands/resume-workflow-cmd.js";
 import { runJobsCommand } from "./commands/run-jobs-cmd.js";
 import { searchCommand } from "./commands/search-cmd.js";
+import { traceCommand } from "./commands/trace-cmd.js";
 import { toolsCommand } from "./commands/tools-cmd.js";
 import { workflowsCommand } from "./commands/workflows-cmd.js";
 
@@ -51,6 +52,7 @@ program.addHelpText(
     "recoryx approvals",
     "recoryx jobs",
     "recoryx workflows",
+    "recoryx trace <id>",
     'recoryx search "phase 8 snapshots" --corpus project',
     'recoryx search "belief identity behavior" --corpus core',
     "recoryx tools",
@@ -395,6 +397,26 @@ workflowsProgram.addHelpText(
   helpExamples([
     "recoryx workflows",
     "recoryx workflows <workflow-id>",
+  ])
+);
+
+const traceProgram = program
+  .command("trace <id>")
+  .description("Inspect persisted trace events for an agent or workflow run")
+  .action(async (id: string) => {
+    try {
+      await traceCommand(id);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+traceProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx trace <agent-trace-id>",
+    "recoryx trace <workflow-id>",
   ])
 );
 
