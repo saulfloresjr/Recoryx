@@ -91,6 +91,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | `npm run agent -- "<query>"` | Route a request to the right Recoryx workflow |
 | `npm run approvals` | List approval requests for gated write actions |
 | `npm run jobs` | List queued and completed background jobs |
+| `npm run workflows` | Inspect persisted workflow runs |
 | `npm run search -- "<query>"` | Search the project corpus by default |
 | `npm run chunks [source]` | Print indexed chunks for auditing |
 | `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
@@ -125,6 +126,10 @@ npx tsx src/cli/index.ts deny <request-id>
 # Inspect and run queued background jobs
 npx tsx src/cli/index.ts jobs
 npx tsx src/cli/index.ts run-jobs
+
+# Inspect persisted workflow runs
+npx tsx src/cli/index.ts workflows
+npx tsx src/cli/index.ts workflows <workflow-id>
 
 # Search across both corpora
 npx tsx src/cli/index.ts search "query" --corpus all
@@ -355,6 +360,8 @@ Use `recoryx resume` to restore the latest saved snapshot for a corpus after res
 
 Use `recoryx resume-workflow` when you want a fuller recovery pass that combines the latest snapshot, current git drift, and fresh retrieval evidence through a LangGraph workflow.
 
+Workflow runs are now persisted locally, so you can inspect them with `recoryx workflows` and rerun a prior recovery flow with `recoryx resume-workflow --continue <workflow-id>`.
+
 Use `recoryx agent` when you want the system to choose between search, context recovery, resume, and tool discovery for you. This is the first LangChain-powered routing layer above the deterministic Recoryx commands.
 
 When a routed workflow wants to perform a write-capable action such as re-indexing a corpus, Recoryx now creates an approval request instead of acting immediately. Review it with `recoryx approvals`, then explicitly run `recoryx approve <id>` or `recoryx deny <id>`.
@@ -416,6 +423,7 @@ All settings can be configured via `.env`:
 | `AGENT_MODEL` | `gpt-4o-mini` | Model used for LangChain routing |
 | `APPROVALS_PATH` | `./.recoryx/approvals.json` | Where to store approval requests |
 | `JOBS_PATH` | `./.recoryx/jobs.json` | Where to store queued background jobs |
+| `WORKFLOW_STATE_PATH` | `./.recoryx/workflows.json` | Where to store persisted workflow runs |
 | `GRAPH_SIMILARITY_NEIGHBORS` | `2` | Similarity edges per chunk |
 | `GRAPH_SIMILARITY_THRESHOLD` | `0.75` | Minimum similarity for graph edges |
 | `GRAPH_SEED_COUNT` | `3` | Number of retrieved seeds to expand |

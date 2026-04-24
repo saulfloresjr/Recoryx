@@ -17,6 +17,7 @@
     "deny": "tsx src/cli/index.ts deny",
     "jobs": "tsx src/cli/index.ts jobs",
     "run-jobs": "tsx src/cli/index.ts run-jobs",
+    "workflows": "tsx src/cli/index.ts workflows",
     "search": "tsx src/cli/index.ts search",
     "chunks": "tsx src/cli/index.ts chunks",
     "context": "tsx src/cli/index.ts context",

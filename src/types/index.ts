@@ -326,6 +326,8 @@ export interface RecoryxConfig {
   approvalsPath: string;
   /** Path to persisted background jobs */
   jobsPath: string;
+  /** Path to persisted workflow run state */
+  workflowStatePath: string;
   /** Maximum number of stored context snapshots */
   contextHistoryLimit: number;
   /** Model used for second-stage reranking */

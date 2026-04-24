@@ -29,6 +29,7 @@ import { resumeWorkflowCommand } from "./commands/resume-workflow-cmd.js";
 import { runJobsCommand } from "./commands/run-jobs-cmd.js";
 import { searchCommand } from "./commands/search-cmd.js";
 import { toolsCommand } from "./commands/tools-cmd.js";
+import { workflowsCommand } from "./commands/workflows-cmd.js";
 
 const program = new Command();
 
@@ -49,6 +50,7 @@ program.addHelpText(
     'recoryx agent "what was I working on?"',
     "recoryx approvals",
     "recoryx jobs",
+    "recoryx workflows",
     'recoryx search "phase 8 snapshots" --corpus project',
     'recoryx search "belief identity behavior" --corpus core',
     "recoryx tools",
@@ -356,9 +358,10 @@ const resumeWorkflowProgram = program
   .command("resume-workflow")
   .description("Run the LangGraph-based recovery workflow for the latest saved snapshot")
   .option("--corpus <name>", "Snapshot scope to recover: core, project, or all", "project")
+  .option("--continue <id>", "Continue or rerun from a previously persisted workflow run id")
   .action(async (options) => {
     try {
-      await resumeWorkflowCommand({ corpus: options.corpus });
+      await resumeWorkflowCommand({ corpus: options.corpus, continueId: options.continue });
     } catch (err) {
       console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
       process.exit(1);
@@ -371,6 +374,27 @@ resumeWorkflowProgram.addHelpText(
     "recoryx resume-workflow",
     "recoryx resume-workflow --corpus project",
     "recoryx resume-workflow --corpus all",
+    "recoryx resume-workflow --continue <workflow-id>",
+  ])
+);
+
+const workflowsProgram = program
+  .command("workflows [id]")
+  .description("Inspect persisted workflow runs")
+  .action(async (id: string | undefined) => {
+    try {
+      await workflowsCommand(id);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+workflowsProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx workflows",
+    "recoryx workflows <workflow-id>",
   ])
 );
 

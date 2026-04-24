@@ -4,6 +4,7 @@ import { parseCorpusSelection, selectionLabel } from "../../corpus/index.js";
 
 interface ResumeWorkflowOptions {
   corpus?: string;
+  continueId?: string;
 }
 
 function printList(label: string, items: string[]): void {
@@ -20,11 +21,12 @@ export async function resumeWorkflowCommand(
   options: ResumeWorkflowOptions = {}
 ): Promise<void> {
   const corpus = parseCorpusSelection(options.corpus, "project");
-  const result = await runResumeGraph(selectionLabel(corpus));
+  const result = await runResumeGraph(selectionLabel(corpus), options.continueId);
 
   console.log();
   console.log(chalk.bold.cyan("🔁 Resume Workflow") + chalk.dim(` [${result.corpus}]`));
   console.log(chalk.dim("─".repeat(60)));
+  console.log(chalk.dim(`  run id: ${result.runId}`));
 
   if (!result.snapshot.found || !result.snapshot.snapshot) {
     console.log(chalk.yellow("  No resumable snapshot found for this corpus."));

@@ -83,6 +83,8 @@ export function loadConfig(): RecoryxConfig {
     process.env.APPROVALS_PATH || "./.recoryx/approvals.json";
   const jobsPath =
     process.env.JOBS_PATH || "./.recoryx/jobs.json";
+  const workflowStatePath =
+    process.env.WORKFLOW_STATE_PATH || "./.recoryx/workflows.json";
 
   if (alpha < 0 || beta < 0 || gamma < 0 || delta < 0) {
     throw new Error("RANK_ALPHA, RANK_BETA, RANK_GAMMA, and GRAPH_DELTA must be non-negative.");
@@ -173,6 +175,7 @@ export function loadConfig(): RecoryxConfig {
       process.env.CONTEXT_HISTORY_PATH || "./.recoryx/context-history.json",
     approvalsPath,
     jobsPath,
+    workflowStatePath,
     contextHistoryLimit,
     rerankModel: process.env.RERANK_MODEL || "gpt-4o-mini",
     rerankCandidates,
