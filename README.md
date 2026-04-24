@@ -89,6 +89,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 |---------|-------------|
 | `npm run index -- <core\|project>` | Ingest and embed one corpus |
 | `npm run agent -- "<query>"` | Route a request to the right Recoryx workflow |
+| `npm run approvals` | List approval requests for gated write actions |
 | `npm run search -- "<query>"` | Search the project corpus by default |
 | `npm run chunks [source]` | Print indexed chunks for auditing |
 | `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
@@ -113,6 +114,11 @@ npx tsx src/cli/index.ts search "query" --top-k 3
 
 # Let the agent route to search, context, resume, or tool help
 npx tsx src/cli/index.ts agent "what was I working on?"
+
+# Review and process approval-gated actions
+npx tsx src/cli/index.ts approvals
+npx tsx src/cli/index.ts approve <request-id>
+npx tsx src/cli/index.ts deny <request-id>
 
 # Search across both corpora
 npx tsx src/cli/index.ts search "query" --corpus all
@@ -345,6 +351,8 @@ Use `recoryx resume-workflow` when you want a fuller recovery pass that combines
 
 Use `recoryx agent` when you want the system to choose between search, context recovery, resume, and tool discovery for you. This is the first LangChain-powered routing layer above the deterministic Recoryx commands.
 
+When a routed workflow wants to perform a write-capable action such as re-indexing a corpus, Recoryx now creates an approval request instead of acting immediately. Review it with `recoryx approvals`, then explicitly run `recoryx approve <id>` or `recoryx deny <id>`.
+
 The `project` corpus excludes the configured `core` directory automatically when the core notes live inside your repo, so active indexing stays focused on current work.
 
 ### Storage
@@ -398,6 +406,7 @@ All settings can be configured via `.env`:
 | `CORE_GRAPH_PATH` | `./.recoryx/core-graph.json` | Where to save the core graph index |
 | `PROJECT_GRAPH_PATH` | `./.recoryx/project-graph.json` | Where to save the project graph index |
 | `AGENT_MODEL` | `gpt-4o-mini` | Model used for LangChain routing |
+| `APPROVALS_PATH` | `./.recoryx/approvals.json` | Where to store approval requests |
 | `GRAPH_SIMILARITY_NEIGHBORS` | `2` | Similarity edges per chunk |
 | `GRAPH_SIMILARITY_THRESHOLD` | `0.75` | Minimum similarity for graph edges |
 | `GRAPH_SEED_COUNT` | `3` | Number of retrieved seeds to expand |

@@ -322,6 +322,8 @@ export interface RecoryxConfig {
   contextTopK: number;
   /** Path to the persisted context history snapshots */
   contextHistoryPath: string;
+  /** Path to persisted approval requests */
+  approvalsPath: string;
   /** Maximum number of stored context snapshots */
   contextHistoryLimit: number;
   /** Model used for second-stage reranking */

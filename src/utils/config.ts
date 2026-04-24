@@ -79,6 +79,8 @@ export function loadConfig(): RecoryxConfig {
     process.env.CORE_GRAPH_PATH || "./.recoryx/core-graph.json";
   const projectGraphPath =
     process.env.PROJECT_GRAPH_PATH || "./.recoryx/project-graph.json";
+  const approvalsPath =
+    process.env.APPROVALS_PATH || "./.recoryx/approvals.json";
 
   if (alpha < 0 || beta < 0 || gamma < 0 || delta < 0) {
     throw new Error("RANK_ALPHA, RANK_BETA, RANK_GAMMA, and GRAPH_DELTA must be non-negative.");
@@ -167,6 +169,7 @@ export function loadConfig(): RecoryxConfig {
     contextTopK,
     contextHistoryPath:
       process.env.CONTEXT_HISTORY_PATH || "./.recoryx/context-history.json",
+    approvalsPath,
     contextHistoryLimit,
     rerankModel: process.env.RERANK_MODEL || "gpt-4o-mini",
     rerankCandidates,

@@ -1,6 +1,7 @@
 import chalk from "chalk";
+import { createApprovalRequest } from "../../agents/approvals/store.js";
 import { routeAgentQuery } from "../../agents/router.js";
-import { parseCorpusSelection } from "../../corpus/index.js";
+import { parseCorpusName, parseCorpusSelection } from "../../corpus/index.js";
 import { loadConfig } from "../../utils/config.js";
 import { contextCommand } from "./context-cmd.js";
 import { resumeCommand } from "./resume-cmd.js";
@@ -45,13 +46,23 @@ export async function agentCommand(
       await toolsCommand();
       return;
     case "index":
-      console.log(
-        chalk.yellow(
-          options.allowWrite
-            ? "  Index routing is detected, but LG2 does not auto-execute write flows yet. Use `recoryx index core` or `recoryx index project` directly."
-            : "  This request maps to indexing or refresh. Use `recoryx index core` or `recoryx index project` directly."
-        )
-      );
+      const approval = await createApprovalRequest(config.approvalsPath, {
+        action: "index_corpus",
+        query,
+        reason: route.reason,
+        payload: {
+          corpus: parseCorpusName(options.corpus, "project"),
+        },
+      });
+
+      console.log(chalk.bold.cyan("Approval Request Created"));
+      console.log(`  id: ${approval.id}`);
+      console.log(`  action: ${approval.action}`);
+      console.log(`  corpus: ${approval.payload.corpus}`);
+      console.log(`  reason: ${approval.reason}`);
+      console.log();
+      console.log(chalk.dim(`  Approve: recoryx approve ${approval.id}`));
+      console.log(chalk.dim(`  Deny:    recoryx deny ${approval.id}`));
       console.log();
       return;
     case "search":

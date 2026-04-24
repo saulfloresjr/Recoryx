@@ -16,9 +16,12 @@
 import { Command } from "commander";
 import chalk from "chalk";
 import { agentCommand } from "./commands/agent-cmd.js";
+import { approvalsCommand } from "./commands/approvals-cmd.js";
+import { approveCommand } from "./commands/approve-cmd.js";
 import { benchmarkCommand } from "./commands/benchmark-cmd.js";
 import { chunksCommand } from "./commands/chunks-cmd.js";
 import { contextCommand } from "./commands/context-cmd.js";
+import { denyCommand } from "./commands/deny-cmd.js";
 import { indexCommand } from "./commands/index-cmd.js";
 import { resumeCommand } from "./commands/resume-cmd.js";
 import { resumeWorkflowCommand } from "./commands/resume-workflow-cmd.js";
@@ -42,6 +45,7 @@ program.addHelpText(
     "recoryx index core",
     "recoryx index project",
     'recoryx agent "what was I working on?"',
+    "recoryx approvals",
     'recoryx search "phase 8 snapshots" --corpus project',
     'recoryx search "belief identity behavior" --corpus core',
     "recoryx tools",
@@ -182,6 +186,70 @@ agentProgram.addHelpText(
     'recoryx agent "what matters right now?" --corpus all',
     'recoryx agent "belief identity behavior" --corpus core',
     'recoryx agent "show me the available commands"',
+  ])
+);
+
+const approvalsProgram = program
+  .command("approvals")
+  .description("List approval requests for write-capable actions")
+  .option(
+    "--status <status>",
+    "Filter by status: pending, approved, denied, executed, or failed"
+  )
+  .action(async (options) => {
+    try {
+      await approvalsCommand(options.status);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+approvalsProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx approvals",
+    "recoryx approvals --status pending",
+  ])
+);
+
+const approveProgram = program
+  .command("approve <id>")
+  .description("Approve a pending request and execute its action")
+  .option("--note <text>", "Optional note explaining the approval")
+  .action(async (id: string, options) => {
+    try {
+      await approveCommand(id, options.note);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+approveProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx approve <request-id>",
+  ])
+);
+
+const denyProgram = program
+  .command("deny <id>")
+  .description("Deny a pending approval request")
+  .option("--note <text>", "Optional note explaining the denial")
+  .action(async (id: string, options) => {
+    try {
+      await denyCommand(id, options.note);
+    } catch (err) {
+      console.error(chalk.red(`\n✗ Error: ${(err as Error).message}\n`));
+      process.exit(1);
+    }
+  });
+
+denyProgram.addHelpText(
+  "after",
+  helpExamples([
+    "recoryx deny <request-id>",
   ])
 );
 
