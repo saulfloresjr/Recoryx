@@ -1,5 +1,6 @@
 import chalk from "chalk";
 import { OpenAIContextAssistant } from "../../context/index.js";
+import { collectGitContext } from "../../git/index.js";
 import {
   loadAnnIndex,
   loadGraphIndex,
@@ -7,6 +8,7 @@ import {
   runSearchPipeline,
 } from "../../search/index.js";
 import type { ContextSummary } from "../../context/index.js";
+import type { GitContext } from "../../types/index.js";
 import type { EmbeddedChunk, SearchResult } from "../../types/index.js";
 import { loadConfig } from "../../utils/config.js";
 
@@ -96,18 +98,96 @@ function connectedConcepts(results: SearchResult[]): string[] {
 
 function fallbackSummary(
   results: SearchResult[],
-  recentFiles: string[]
+  recentFiles: string[],
+  git: GitContext
 ): ContextSummary {
   return {
     answer:
       results.length > 0
         ? `The strongest current context is around ${results[0].chunk.source}, with nearby supporting material in the retrieved results.`
         : "No relevant context found.",
+    nextActions: inferNextActions(results, recentFiles, git),
+    blockers: inferBlockers(results, git),
+    changedFiles: git.changedFiles.slice(0, 8),
+    recentCommits: git.recentCommits.slice(0, 5),
+    branchName: git.branchName,
     relevantFiles: uniqueSources(results, "workspace").slice(0, 5),
     relevantNotes: uniqueSources(results, "note").slice(0, 5),
     recentFiles,
     connectedConcepts: connectedConcepts(results),
   };
+}
+
+function addAction(actions: string[], action: string): void {
+  if (!actions.includes(action)) {
+    actions.push(action);
+  }
+}
+
+function mergeUnique(primary: string[], secondary: string[], limit: number): string[] {
+  const merged: string[] = [];
+
+  for (const item of [...primary, ...secondary]) {
+    if (!item || merged.includes(item)) continue;
+    merged.push(item);
+    if (merged.length >= limit) break;
+  }
+
+  return merged;
+}
+
+function inferNextActions(
+  results: SearchResult[],
+  recentFiles: string[],
+  git: GitContext
+): string[] {
+  const actions: string[] = [];
+  const changedFiles = git.changedFiles;
+  const topResult = results[0]?.chunk.source;
+
+  if (changedFiles.some((file) => file.startsWith("src/search/"))) {
+    addAction(actions, "Run search or context queries against the updated retrieval code.");
+  }
+
+  if (changedFiles.some((file) => file.startsWith("src/cli/"))) {
+    addAction(actions, "Validate the CLI output for the files you just changed.");
+  }
+
+  if (changedFiles.some((file) => file.startsWith("data/notes/"))) {
+    addAction(actions, "Re-index the notes so the latest content is reflected in retrieval.");
+  }
+
+  if (topResult) {
+    addAction(actions, `Open ${topResult} and continue from the strongest retrieved context.`);
+  }
+
+  if (actions.length === 0 && recentFiles.length > 0) {
+    addAction(actions, `Review ${recentFiles[0]} to reconnect with the most recent workspace activity.`);
+  }
+
+  if (actions.length === 0 && git.recentCommits.length > 0) {
+    addAction(actions, "Review the latest commit history to recover the active workstream.");
+  }
+
+  return actions.slice(0, 3);
+}
+
+function inferBlockers(results: SearchResult[], git: GitContext): string[] {
+  if (git.changedFiles.length > 0 && results.length === 0) {
+    return [
+      "Current git changes are present, but this query did not retrieve matching indexed context. Re-index if the files changed recently.",
+    ];
+  }
+
+  return [];
+}
+
+function printValue(label: string, value: string | null): void {
+  if (!value) return;
+
+  console.log(chalk.bold.cyan(label));
+  console.log(`  ${value}`);
+  console.log();
 }
 
 function printList(label: string, items: string[]): void {
@@ -127,6 +207,7 @@ export async function contextCommand(query?: string): Promise<void> {
   const store = await loadStore(config.storePath);
   const annIndex = await loadAnnIndex(config.annPath);
   const graphIndex = await loadGraphIndex(config.graphPath);
+  const gitContext = await collectGitContext(config.workspaceDir);
 
   if (store.chunks.length === 0) {
     console.log();
@@ -150,7 +231,8 @@ export async function contextCommand(query?: string): Promise<void> {
 
   const deterministicSummary = fallbackSummary(
     response.results,
-    recentWorkspaceFilesFromStore(store.chunks)
+    recentWorkspaceFilesFromStore(store.chunks),
+    gitContext
   );
   let summary = deterministicSummary;
 
@@ -161,6 +243,9 @@ export async function contextCommand(query?: string): Promise<void> {
     );
     summary = await assistant.summarize({
       query: prompt,
+      branchName: deterministicSummary.branchName,
+      changedFiles: deterministicSummary.changedFiles,
+      recentCommits: deterministicSummary.recentCommits,
       results: response.results,
       recentFiles: deterministicSummary.recentFiles,
       connectedConcepts: deterministicSummary.connectedConcepts,
@@ -171,18 +256,17 @@ export async function contextCommand(query?: string): Promise<void> {
 
   summary = {
     ...summary,
-    relevantFiles:
-      summary.relevantFiles.length > 0
-        ? summary.relevantFiles
-        : deterministicSummary.relevantFiles,
-    relevantNotes:
-      summary.relevantNotes.length > 0
-        ? summary.relevantNotes
-        : deterministicSummary.relevantNotes,
-    recentFiles:
-      summary.recentFiles.length > 0
-        ? summary.recentFiles
-        : deterministicSummary.recentFiles,
+    nextActions: mergeUnique(deterministicSummary.nextActions, summary.nextActions, 3),
+    blockers:
+      summary.blockers.length > 0
+        ? summary.blockers
+        : deterministicSummary.blockers,
+    changedFiles: deterministicSummary.changedFiles,
+    recentCommits: deterministicSummary.recentCommits,
+    branchName: deterministicSummary.branchName,
+    relevantFiles: deterministicSummary.relevantFiles,
+    relevantNotes: deterministicSummary.relevantNotes,
+    recentFiles: deterministicSummary.recentFiles,
     connectedConcepts:
       summary.connectedConcepts.length > 0
         ? summary.connectedConcepts
@@ -195,6 +279,11 @@ export async function contextCommand(query?: string): Promise<void> {
   console.log(`  ${summary.answer}`);
   console.log();
 
+  printList("Next Actions", summary.nextActions);
+  printList("Blockers", summary.blockers);
+  printValue("Branch", summary.branchName);
+  printList("Changed Files", summary.changedFiles);
+  printList("Recent Commits", summary.recentCommits);
   printList("Relevant Files", summary.relevantFiles);
   printList("Relevant Notes", summary.relevantNotes);
   printList("Recent Files", summary.recentFiles);

@@ -3,6 +3,11 @@ import type { SearchResult } from "../types/index.js";
 
 export interface ContextSummary {
   answer: string;
+  nextActions: string[];
+  blockers: string[];
+  changedFiles: string[];
+  recentCommits: string[];
+  branchName: string | null;
   relevantFiles: string[];
   relevantNotes: string[];
   recentFiles: string[];
@@ -11,6 +16,9 @@ export interface ContextSummary {
 
 interface SummarizeContextInput {
   query: string;
+  branchName: string | null;
+  changedFiles: string[];
+  recentCommits: string[];
   results: SearchResult[];
   recentFiles: string[];
   connectedConcepts: string[];
@@ -40,12 +48,15 @@ export class OpenAIContextAssistant {
         {
           role: "system",
           content:
-            "You are a context-aware workflow assistant. Use only the supplied retrieval evidence. Return strict JSON with keys: answer, relevantFiles, relevantNotes, recentFiles, connectedConcepts. Keep the answer concise and concrete.",
+            "You are a context-aware workflow assistant. Use only the supplied retrieval and git evidence. Return strict JSON with keys: answer, nextActions, blockers, changedFiles, recentCommits, branchName, relevantFiles, relevantNotes, recentFiles, connectedConcepts. Keep the answer concise, concrete, and grounded in the evidence.",
         },
         {
           role: "user",
           content: JSON.stringify({
             query: input.query,
+            branchName: input.branchName,
+            changedFiles: input.changedFiles,
+            recentCommits: input.recentCommits,
             recentFiles: input.recentFiles,
             connectedConcepts: input.connectedConcepts,
             retrieved: input.results.map((result) => ({
@@ -69,6 +80,11 @@ export class OpenAIContextAssistant {
 
     return {
       answer: parsed.answer ?? "No summary available.",
+      nextActions: Array.isArray(parsed.nextActions) ? parsed.nextActions : [],
+      blockers: Array.isArray(parsed.blockers) ? parsed.blockers : [],
+      changedFiles: Array.isArray(parsed.changedFiles) ? parsed.changedFiles : [],
+      recentCommits: Array.isArray(parsed.recentCommits) ? parsed.recentCommits : [],
+      branchName: typeof parsed.branchName === "string" ? parsed.branchName : null,
       relevantFiles: Array.isArray(parsed.relevantFiles) ? parsed.relevantFiles : [],
       relevantNotes: Array.isArray(parsed.relevantNotes) ? parsed.relevantNotes : [],
       recentFiles: Array.isArray(parsed.recentFiles) ? parsed.recentFiles : [],

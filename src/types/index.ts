@@ -222,6 +222,15 @@ export interface GraphIndex {
   adjacency: Record<string, GraphEdge[]>;
 }
 
+export interface GitContext {
+  /** Current branch name, if the workspace is a git repository */
+  branchName: string | null;
+  /** Changed tracked and untracked file paths from git status */
+  changedFiles: string[];
+  /** Recent commit summaries from the local repository */
+  recentCommits: string[];
+}
+
 // ─── Store ───────────────────────────────────────────────────────
 
 /** The persisted vector store shape */

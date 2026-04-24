@@ -223,3 +223,32 @@ Why it matters:
 - Phase 5: make final ranking more precise
 - Phase 6: make retrieval context-aware
 - Phase 7: make retrieval useful in real work
+
+## Phase 8 - Workstream Memory
+
+What it does:
+
+- keeps the full retrieve-expand-rerank pipeline
+- adds local git activity as workflow evidence
+- surfaces branch, changed files, and recent commits
+- synthesizes likely next actions and blockers
+
+Formula:
+
+```text
+retrieve context
++ local git activity
+then synthesize active workstream guidance from the evidence
+```
+
+What improved:
+
+- context reflects what changed, not only what is related
+- the assistant can suggest concrete next steps
+- output is closer to day-to-day working memory than passive summarization
+
+Why it matters:
+
+- active work is often defined by recent changes, not just relevant documents
+- git is a strong local signal with low implementation overhead
+- this is where the tool starts helping with continuity, not just recall
