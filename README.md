@@ -92,6 +92,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | `npm run context -- "<query>"` | Summarize current work context |
 | `npm run benchmark -- "<query>"` | Compare exact search vs ANN search |
 | `npm run clean` | Delete the vector store, ANN index, and graph index |
+| `npm run export:oss -- --out ../recoryx-oss --force` | Export a GitHub-safe repo copy |
 
 ### CLI Options
 
@@ -106,6 +107,41 @@ npx tsx src/cli/index.ts search "query" --top-k 3
 npx tsx src/cli/index.ts chunks
 npx tsx src/cli/index.ts chunks behavior.md
 npx tsx src/cli/index.ts chunks behavior.md --limit 10 --text-length 300
+```
+
+### Open-Source Export
+
+Create a stripped-down copy of the repo that is safer to publish:
+
+```bash
+npm run export:oss -- --out ../recoryx-oss --force
+```
+
+The exporter works on a copy of the repo instead of editing your working tree. By default it:
+
+- excludes local-only paths such as `.env`, `.recoryx/`, `data/`, `dist/`, and `node_modules/`
+- keeps only common public markdown files such as `README*`, `LICENSE*`, and `CHANGELOG*`
+- redacts common token formats and secret-style `KEY=` / `TOKEN=` assignments inside copied text files
+- reads optional overrides from `oss-export.config.json`
+
+You can preview the result without writing files:
+
+```bash
+npm run export:oss -- --dry-run
+```
+
+If you need to strip project-specific names or internal URLs, add regex replacements to `oss-export.config.json`:
+
+```json
+{
+  "replace": [
+    {
+      "pattern": "Acme Internal",
+      "replacement": "Recoryx",
+      "flags": "g"
+    }
+  ]
+}
 ```
 
 ---
@@ -152,8 +188,23 @@ src/
 data/
 └── notes/            # Your notes go here
 
-scripts/              # Future automation scripts
+scripts/
+└── export-oss.js     # Create an open-source-safe repo copy
 ```
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+- use GitHub Issues for bugs, regressions, and feature requests
+- use X for general questions or contact: https://x.com/saulfloresjr
+- see `CONTRIBUTING.md` for the contribution workflow
+
+## License
+
+MIT. See `LICENSE`.
 
 ---
 
@@ -237,7 +288,17 @@ The CLI shows both the original hybrid ranking and the graph-aware ranking befor
 
 ### Context Assistant
 
-Phase seven connects retrieval to actual work. The new `context` command runs the same retrieve-expand-rerank pipeline, then synthesizes a concise workflow summary with:
+Phase eight extends the workflow layer with local git activity. The `context` command runs the same retrieve-expand-rerank pipeline, then synthesizes a concise workstream summary with:
+
+- next actions
+- blockers
+- changed files
+- recent commits
+- current branch
+- saved local context snapshots
+- diff view against the previous snapshot for the same query
+
+It still includes:
 
 - relevant files
 - relevant notes
@@ -249,13 +310,16 @@ Example:
 ```bash
 npm run context
 npm run context -- "what changed in ranking and search?"
+npm run context -- --since-last
 ```
+
+By default, each `context` run also saves a local snapshot at `.recoryx/context-history.json`. Use `--since-last` to compare the current output against the most recent saved snapshot for the same query.
 
 By default, workspace files are indexed alongside notes, excluding heavy directories like `node_modules`, `dist`, and `.recoryx`.
 
 ### Storage
 
-Vectors are stored as a JSON file at `.recoryx/store.json`. Separate ANN and graph sidecars live at `.recoryx/ann-index.json` and `.recoryx/graph.json`.
+Vectors are stored as a JSON file at `.recoryx/store.json`. Separate ANN, graph, and context-history sidecars live at `.recoryx/ann-index.json`, `.recoryx/graph.json`, and `.recoryx/context-history.json`.
 
 ### ANN Retrieval
 
@@ -307,6 +371,8 @@ All settings can be configured via `.env`:
 | `GRAPH_NEIGHBOR_COUNT` | `3` | Maximum neighbors to follow per seed |
 | `ASSISTANT_MODEL` | `gpt-4o-mini` | Model used for context summaries |
 | `CONTEXT_TOP_K` | `8` | Number of retrieved chunks passed to the assistant |
+| `CONTEXT_HISTORY_PATH` | `./.recoryx/context-history.json` | Where to save context snapshots |
+| `CONTEXT_HISTORY_LIMIT` | `50` | Maximum number of context snapshots to retain |
 | `RERANK_MODEL` | `gpt-4o-mini` | Model used for second-stage reranking |
 | `RERANK_CANDIDATES` | `20` | Number of retrieved candidates to rerank |
 
@@ -314,7 +380,7 @@ All settings can be configured via `.env`:
 
 ## Curriculum Roadmap
 
-This project is now on Phase 7 of a progressive retrieval curriculum. Each phase builds on the previous:
+This project is now on Phase 8 of a progressive retrieval curriculum. Each phase builds on the previous:
 
 | Phase | Project | Status |
 |-------|---------|--------|
@@ -325,7 +391,8 @@ This project is now on Phase 7 of a progressive retrieval curriculum. Each phase
 | 4 | Production-Ready Retrieval (ANN indexing) | Complete |
 | 5 | Two-Stage Retrieval (reranking) | Complete |
 | 6 | Synkyr-Lite (vector graph memory) | Complete |
-| **7** | **Context-Aware Assistant (workflow integration)** | **← You are here** |
+| 7 | Context-Aware Assistant (workflow integration) | Complete |
+| **8** | **Workstream Memory (git-aware context + snapshots)** | **← You are here** |
 
 ### Extension Points (marked with TODO in code)
 
@@ -335,6 +402,7 @@ This project is now on Phase 7 of a progressive retrieval curriculum. Each phase
 - **Phase 5**: Second-stage reranking over top retrieved candidates
 - **Phase 6**: Graph neighbors expansion and graph-aware ranking
 - **Phase 7**: Multi-source ingestion and context-aware assistant output
+- **Phase 8**: Git-aware workstream summaries, concept scoring, and snapshot diffs
 
 ---
 

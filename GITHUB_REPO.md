@@ -2,6 +2,13 @@
 
 Local context-aware retrieval over your notes and workspace files.
 
+## GitHub About
+
+- **Description:** Local context-aware retrieval over notes and workspace files with hybrid search, graph expansion, and reranking.
+- **Topics:** `rag`, `retrieval`, `semantic-search`, `vector-search`, `typescript`, `cli`, `embeddings`, `local-first`, `knowledge-base`, `openai`
+- **Support / Contact:** https://x.com/saulfloresjr
+- **License:** MIT
+
 ## What It Is
 
 Recoryx is a personal knowledge retrieval engine. It indexes text files into chunks, generates embeddings, and searches them by meaning using vector similarity, keyword scoring, graph expansion, and optional reranking.
@@ -58,6 +65,13 @@ Best results come from:
 - Node.js
 - npm
 - OpenAI API key
+
+## Recommended Repo Files
+
+- `README.md` for setup, usage, and command documentation
+- `LICENSE` for MIT licensing
+- `CONTRIBUTING.md` for contribution and issue guidance
+- `.github/ISSUE_TEMPLATE/config.yml` for contact routing
 
 ## Setup
 
@@ -141,3 +155,8 @@ Main settings live in `.env`:
 ## Notes
 
 Recoryx is a retrieval engine, not a chatbot. It is meant to ground answers in your own files and keep the retrieval process understandable.
+
+## Public Links
+
+- X: https://x.com/saulfloresjr
+- Issues: use the repository's GitHub Issues tab for bugs and feature requests

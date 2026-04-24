@@ -1,0 +1,37 @@
+{
+  "include": [
+    ".env.example"
+  ],
+  "exclude": [
+    ".git/**",
+    ".git",
+    "node_modules/**",
+    "dist/**",
+    ".recoryx/**",
+    "data/**",
+    ".env",
+    ".env.*",
+    ".npmrc",
+    "*.log",
+    "**/*.log",
+    "*.pem",
+    "**/*.pem",
+    "*.key",
+    "**/*.key",
+    ".DS_Store",
+    "**/.DS_Store",
+    "credentials*.json",
+    "**/credentials*.json",
+    "service-account*.json",
+    "**/service-account*.json"
+  ],
+  "keepMarkdown": [
+    "README*",
+    "LICENSE*",
+    "CHANGELOG*",
+    "CONTRIBUTING*",
+    "CODE_OF_CONDUCT*",
+    "SECURITY*"
+  ],
+  "replace": []
+}

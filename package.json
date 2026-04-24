@@ -15,7 +15,8 @@
     "chunks": "tsx src/cli/index.ts chunks",
     "context": "tsx src/cli/index.ts context",
     "benchmark": "tsx src/cli/index.ts benchmark",
-    "clean": "rm -rf dist .recoryx/store.json .recoryx/ann-index.json .recoryx/graph.json"
+    "clean": "rm -rf dist .recoryx/store.json .recoryx/ann-index.json .recoryx/graph.json",
+    "export:oss": "node scripts/export-oss.js"
   },
   "dependencies": {
     "chalk": "^5.3.0",
