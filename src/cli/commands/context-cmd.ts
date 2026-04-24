@@ -1,4 +1,5 @@
 import chalk from "chalk";
+import { loadCorpusSearchState, parseCorpusSelection, selectionLabel } from "../../corpus/index.js";
 import {
   createContextSnapshot,
   diffContextSnapshots,
@@ -9,14 +10,15 @@ import {
 } from "../../context/history.js";
 import { OpenAIContextAssistant } from "../../context/index.js";
 import { collectGitContext } from "../../git/index.js";
-import {
-  loadAnnIndex,
-  loadGraphIndex,
-  loadStore,
-  runSearchPipeline,
-} from "../../search/index.js";
+import { runSearchPipeline } from "../../search/index.js";
 import type { ContextSummary } from "../../context/index.js";
-import type { EmbeddedChunk, GitContext, GraphIndex, SearchResult } from "../../types/index.js";
+import type {
+  CorpusSelection,
+  EmbeddedChunk,
+  GitContext,
+  GraphIndex,
+  SearchResult,
+} from "../../types/index.js";
 import { loadConfig } from "../../utils/config.js";
 
 const CONCEPT_STOP_WORDS = new Set([
@@ -54,6 +56,7 @@ const CONCEPT_STOP_WORDS = new Set([
 ]);
 
 interface ContextCommandOptions {
+  corpus?: string;
   sinceLast?: boolean;
   saveSnapshot?: boolean;
 }
@@ -437,21 +440,20 @@ export async function contextCommand(
 ): Promise<void> {
   const config = loadConfig();
   const prompt = query || "what was I working on?";
+  const corpus = parseCorpusSelection(options.corpus, "project");
   const shouldSaveSnapshot = options.saveSnapshot ?? true;
   const previousSnapshot = options.sinceLast
-    ? await findLatestContextSnapshot(config.contextHistoryPath, prompt)
+    ? await findLatestContextSnapshot(config.contextHistoryPath, prompt, selectionLabel(corpus))
     : null;
 
-  const store = await loadStore(config.storePath);
-  const annIndex = await loadAnnIndex(config.annPath);
-  const graphIndex = await loadGraphIndex(config.graphPath);
-  const gitContext = await collectGitContext(config.workspaceDir);
+  const { store, annIndex, graphIndex } = await loadCorpusSearchState(config, corpus);
+  const gitContext = await collectGitContext(config.projectDir);
 
   if (store.chunks.length === 0) {
     console.log();
     console.log(
       chalk.yellow("  No indexed context found. Run ") +
-        chalk.cyan("recoryx index") +
+        chalk.cyan(`recoryx index ${selectionLabel(corpus === "all" ? "project" : corpus)}`) +
         chalk.yellow(" first.")
     );
     console.log();
@@ -517,12 +519,16 @@ export async function contextCommand(
   };
 
   console.log();
-  console.log(chalk.bold.cyan("🧭 Context") + chalk.white(` "${prompt}"`));
+  console.log(
+    chalk.bold.cyan("🧭 Context") +
+      chalk.white(` "${prompt}"`) +
+      chalk.dim(` [${selectionLabel(corpus)}]`)
+  );
   console.log(chalk.dim("─".repeat(60)));
   console.log(`  ${summary.answer}`);
   console.log();
 
-  const currentSnapshot = createContextSnapshot(prompt, summary);
+  const currentSnapshot = createContextSnapshot(prompt, summary, selectionLabel(corpus));
 
   if (options.sinceLast && previousSnapshot) {
     printSnapshotDiff(diffContextSnapshots(previousSnapshot, currentSnapshot));

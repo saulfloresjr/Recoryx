@@ -11,8 +11,9 @@
  */
 
 import chalk from "chalk";
+import { getCorpusDir, getCorpusPaths, getProjectIgnoredDirs, parseCorpusName } from "../../corpus/index.js";
 import { loadConfig } from "../../utils/config.js";
-import { chunkDocument, readDocuments } from "../../ingest/index.js";
+import { chunkDocument, readDocuments, readWorkspaceDocuments } from "../../ingest/index.js";
 import { OpenAIEmbedder } from "../../embed/index.js";
 import {
   buildAnnIndex,
@@ -22,20 +23,30 @@ import {
   saveStore,
 } from "../../search/index.js";
 import { chunkId } from "../../utils/hash.js";
-import type { Chunk, EmbeddedChunk } from "../../types/index.js";
+import type { Chunk, CorpusName, EmbeddedChunk } from "../../types/index.js";
 
 export async function indexCommand(
+  corpusInput?: string,
   dirOverride?: string
 ): Promise<void> {
   const config = loadConfig();
-  const notesDir = dirOverride || config.notesDir;
+  const corpus = parseCorpusName(corpusInput, "project");
+  const sourceDir = dirOverride || getCorpusDir(config, corpus);
+  const paths = getCorpusPaths(config, corpus);
+  const docs =
+    corpus === "core"
+      ? await readDocuments(sourceDir, corpus)
+      : await readWorkspaceDocuments(sourceDir, getProjectIgnoredDirs(config), corpus);
 
   console.log();
-  console.log(chalk.bold.cyan("📂 Indexing notes from: ") + chalk.white(notesDir));
+  console.log(
+    chalk.bold.cyan("📂 Indexing corpus: ") +
+      chalk.white(corpus) +
+      chalk.dim(` from ${sourceDir}`)
+  );
   console.log(chalk.dim("─".repeat(60)));
 
   // Step 1: Read documents
-  const docs = await readDocuments(notesDir);
   if (docs.length === 0) {
     console.log(
       chalk.yellow(
@@ -65,6 +76,7 @@ export async function indexCommand(
         importance: doc.importance,
         relatedSources: doc.relatedSources,
         sourceType: doc.sourceType,
+        corpus: doc.corpus,
       });
     }
   }
@@ -94,28 +106,28 @@ export async function indexCommand(
   });
 
   // Step 5: Save to store
-  await saveStore(config.storePath, embeddedChunks);
-  await saveAnnIndex(config.annPath, annIndex);
-  await saveGraphIndex(config.graphPath, graphIndex);
+  await saveStore(paths.storePath, embeddedChunks);
+  await saveAnnIndex(paths.annPath, annIndex);
+  await saveGraphIndex(paths.graphPath, graphIndex);
 
   console.log();
   console.log(
     chalk.bold.green("✓ Indexed ") +
       chalk.white(`${embeddedChunks.length} chunks`) +
-      chalk.dim(` from ${docs.length} file(s)`)
+      chalk.dim(` from ${docs.length} file(s) in ${corpus}`)
   );
-  console.log(chalk.dim(`  Store saved to ${config.storePath}`));
+  console.log(chalk.dim(`  Store saved to ${paths.storePath}`));
   if (annIndex) {
     console.log(
       chalk.dim(
-        `  ANN index saved to ${config.annPath} (${annIndex.centroidCount} centroids)`
+        `  ANN index saved to ${paths.annPath} (${annIndex.centroidCount} centroids)`
       )
     );
   }
   if (graphIndex) {
     console.log(
       chalk.dim(
-        `  Graph index saved to ${config.graphPath} (${graphIndex.edgeCount} edges)`
+        `  Graph index saved to ${paths.graphPath} (${graphIndex.edgeCount} edges)`
       )
     );
   }

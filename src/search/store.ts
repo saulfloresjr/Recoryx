@@ -26,6 +26,12 @@ function hydrateChunk(chunk: EmbeddedChunk): EmbeddedChunk {
       typeof chunk.importance === "number" ? chunk.importance : DEFAULT_IMPORTANCE,
     relatedSources: Array.isArray(chunk.relatedSources) ? chunk.relatedSources : [],
     sourceType: chunk.sourceType === "workspace" ? "workspace" : "note",
+    corpus:
+      chunk.corpus === "project"
+        ? "project"
+        : chunk.sourceType === "workspace"
+          ? "project"
+          : "core",
   };
 }
 

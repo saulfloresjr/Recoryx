@@ -1,11 +1,7 @@
 import chalk from "chalk";
+import { loadCorpusSearchState, parseCorpusSelection } from "../../corpus/index.js";
 import { OpenAIEmbedder } from "../../embed/index.js";
-import {
-  loadAnnIndex,
-  loadStore,
-  searchWithEmbedding,
-  selectSearchCandidates,
-} from "../../search/index.js";
+import { searchWithEmbedding, selectSearchCandidates } from "../../search/index.js";
 import { loadConfig } from "../../utils/config.js";
 
 function average(values: number[]): number {
@@ -19,13 +15,14 @@ function elapsedMs(start: bigint, end: bigint): number {
 export async function benchmarkCommand(
   query: string,
   repeats: number,
-  topK?: number
+  topK?: number,
+  corpusInput?: string
 ): Promise<void> {
   const config = loadConfig();
   const k = topK || config.topK;
+  const corpus = parseCorpusSelection(corpusInput, "project");
 
-  const store = await loadStore(config.storePath);
-  const annIndex = await loadAnnIndex(config.annPath);
+  const { store, annIndex } = await loadCorpusSearchState(config, corpus);
 
   if (store.chunks.length === 0) {
     console.log();

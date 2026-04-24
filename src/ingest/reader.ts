@@ -13,7 +13,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { extractTextFromFile, NOTE_EXTENSIONS, WORKSPACE_EXTENSIONS } from "./extract.js";
-import type { Document } from "../types/index.js";
+import type { CorpusName, Document } from "../types/index.js";
 const DEFAULT_IGNORED_DIRS = new Set([
   "node_modules",
   "dist",
@@ -26,6 +26,7 @@ const DEFAULT_IMPORTANCE = 0.5;
 const DEFAULT_MAX_FILE_BYTES = 10_000_000;
 
 interface ReadDocumentsOptions {
+  corpus: CorpusName;
   sourceType: "note" | "workspace";
   recursive: boolean;
   supportedExtensions: Set<string>;
@@ -167,25 +168,30 @@ async function walkDocuments(
     const content = stripFrontmatter(raw);
     if (!content) continue;
 
-    documents.push({
-      filePath: relativePath,
-      content,
+      documents.push({
+        filePath: relativePath,
+        content,
       modifiedAt: fileStat.mtime.toISOString(),
       tags,
-      importance,
-      relatedSources,
-      sourceType: options.sourceType,
-    });
-  }
+        importance,
+        relatedSources,
+        sourceType: options.sourceType,
+        corpus: options.corpus,
+      });
+    }
 }
 
-export async function readDocuments(dirPath: string): Promise<Document[]> {
+export async function readDocuments(
+  dirPath: string,
+  corpus: CorpusName = "core"
+): Promise<Document[]> {
   const documents: Document[] = [];
 
   await walkDocuments(
     dirPath,
     dirPath,
     {
+      corpus,
       sourceType: "note",
       recursive: true,
       supportedExtensions: NOTE_EXTENSIONS,
@@ -198,7 +204,8 @@ export async function readDocuments(dirPath: string): Promise<Document[]> {
 
 export async function readWorkspaceDocuments(
   dirPath: string,
-  ignoredRelativeDirs: string[] = []
+  ignoredRelativeDirs: string[] = [],
+  corpus: CorpusName = "project"
 ): Promise<Document[]> {
   const documents: Document[] = [];
 
@@ -206,6 +213,7 @@ export async function readWorkspaceDocuments(
     dirPath,
     dirPath,
     {
+      corpus,
       sourceType: "workspace",
       recursive: true,
       supportedExtensions: WORKSPACE_EXTENSIONS,

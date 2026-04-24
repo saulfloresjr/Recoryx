@@ -7,6 +7,7 @@ const CURRENT_VERSION = 1;
 export interface ContextSnapshot {
   id: string;
   query: string;
+  scope: string;
   createdAt: string;
   summary: ContextSummary;
 }
@@ -47,6 +48,16 @@ function normalizeQuery(query: string): string {
   return query.trim().toLowerCase();
 }
 
+function snapshotScope(snapshot: ContextSnapshot): string {
+  return snapshot.scope ?? "project";
+}
+
+function isResumeQuery(query: string): boolean {
+  return /what was i working on|what am i working on|current work|recent work|what changed|what matters right now/i.test(
+    normalizeQuery(query)
+  );
+}
+
 function diffList(current: string[], previous: string[]): {
   added: string[];
   removed: string[];
@@ -62,11 +73,13 @@ function diffList(current: string[], previous: string[]): {
 
 export function createContextSnapshot(
   query: string,
-  summary: ContextSummary
+  summary: ContextSummary,
+  scope: string
 ): ContextSnapshot {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     query,
+    scope,
     createdAt: new Date().toISOString(),
     summary,
   };
@@ -90,15 +103,43 @@ export async function loadContextHistory(
 
 export async function findLatestContextSnapshot(
   historyPath: string,
-  query: string
+  query: string,
+  scope: string
 ): Promise<ContextSnapshot | null> {
   const history = await loadContextHistory(historyPath);
   const normalizedQuery = normalizeQuery(query);
 
   return (
     history.snapshots.find(
-      (snapshot) => normalizeQuery(snapshot.query) === normalizedQuery
+      (snapshot) =>
+        normalizeQuery(snapshot.query) === normalizedQuery &&
+        snapshotScope(snapshot) === scope
     ) ?? null
+  );
+}
+
+export async function findMostRecentContextSnapshot(
+  historyPath: string,
+  scope: string
+): Promise<ContextSnapshot | null> {
+  const history = await loadContextHistory(historyPath);
+
+  return history.snapshots.find((snapshot) => snapshotScope(snapshot) === scope) ?? null;
+}
+
+export async function findResumeContextSnapshot(
+  historyPath: string,
+  scope: string
+): Promise<ContextSnapshot | null> {
+  const history = await loadContextHistory(historyPath);
+  const scopedSnapshots = history.snapshots.filter(
+    (snapshot) => snapshotScope(snapshot) === scope
+  );
+
+  return (
+    scopedSnapshots.find((snapshot) => isResumeQuery(snapshot.query)) ??
+    scopedSnapshots[0] ??
+    null
   );
 }
 

@@ -9,6 +9,9 @@
 
 // ─── Document & Chunk ────────────────────────────────────────────
 
+export type CorpusName = "core" | "project";
+export type CorpusSelection = CorpusName | "all";
+
 /** A raw document before chunking */
 export interface Document {
   /** Absolute or relative path to the source file */
@@ -25,6 +28,8 @@ export interface Document {
   relatedSources: string[];
   /** Which source collection this document came from */
   sourceType: "note" | "workspace";
+  /** Which corpus this document belongs to */
+  corpus: CorpusName;
 }
 
 /** A chunk is the atomic searchable unit */
@@ -49,6 +54,8 @@ export interface Chunk {
   relatedSources: string[];
   /** Which source collection this chunk came from */
   sourceType: "note" | "workspace";
+  /** Which corpus this chunk belongs to */
+  corpus: CorpusName;
 }
 
 // ─── Embeddings ──────────────────────────────────────────────────
@@ -255,12 +262,20 @@ export interface RecoryxConfig {
   embeddingModel: string;
   /** Path to the notes directory */
   notesDir: string;
+  /** Path to the slower-changing core philosophy corpus */
+  coreDir: string;
   /** Whether to include workspace files during indexing */
   includeWorkspace: boolean;
   /** Path to the workspace directory */
   workspaceDir: string;
+  /** Path to the active project corpus */
+  projectDir: string;
   /** Path to the vector store file */
   storePath: string;
+  /** Path to the core corpus vector store file */
+  coreStorePath: string;
+  /** Path to the project corpus vector store file */
+  projectStorePath: string;
   /** Number of results to return */
   topK: number;
   /** Relative weight for semantic similarity */
@@ -277,12 +292,20 @@ export interface RecoryxConfig {
   hybridLambda: number;
   /** Path to the ANN index file */
   annPath: string;
+  /** Path to the core ANN index file */
+  coreAnnPath: string;
+  /** Path to the project ANN index file */
+  projectAnnPath: string;
   /** Number of centroids in the ANN index (0 = auto) */
   annCentroidCount: number;
   /** Number of centroids to probe per query */
   annProbeCount: number;
   /** Path to the graph sidecar file */
   graphPath: string;
+  /** Path to the core graph sidecar file */
+  coreGraphPath: string;
+  /** Path to the project graph sidecar file */
+  projectGraphPath: string;
   /** Number of top similarity edges per chunk */
   graphSimilarityNeighbors: number;
   /** Minimum similarity required for graph edges */

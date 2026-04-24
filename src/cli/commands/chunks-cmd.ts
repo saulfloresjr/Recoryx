@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import { loadStore } from "../../search/index.js";
+import { loadCorpusSearchState, parseCorpusSelection } from "../../corpus/index.js";
 import { loadConfig } from "../../utils/config.js";
 
 function normalizeInput(value: string): string {
@@ -26,10 +26,12 @@ function truncate(text: string, maxLength: number): string {
 export async function chunksCommand(
   sourceFilter?: string,
   limit?: number,
-  textLength: number = 500
+  textLength: number = 500,
+  corpusInput?: string
 ): Promise<void> {
   const config = loadConfig();
-  const store = await loadStore(config.storePath);
+  const corpus = parseCorpusSelection(corpusInput, "project");
+  const { store } = await loadCorpusSearchState(config, corpus);
 
   if (store.chunks.length === 0) {
     console.log();
@@ -60,12 +62,12 @@ export async function chunksCommand(
   console.log();
   console.log(chalk.bold.cyan("🧩 Chunks"));
   console.log(
-    chalk.dim(
-      sourceFilter
-        ? `  filter: "${sourceFilter}"  showing ${visibleChunks.length}/${filtered.length}`
-        : `  showing ${visibleChunks.length}/${store.chunks.length}`
-    )
-  );
+      chalk.dim(
+        sourceFilter
+          ? `  filter: "${sourceFilter}"  showing ${visibleChunks.length}/${filtered.length}`
+          : `  corpus: ${corpus}  showing ${visibleChunks.length}/${store.chunks.length}`
+      )
+    );
   console.log(chalk.dim("─".repeat(60)));
 
   if (visibleChunks.length === 0) {
@@ -79,6 +81,7 @@ export async function chunksCommand(
       chalk.bold.white(chunk.source),
       chalk.dim(`chunk ${chunk.chunkIndex + 1}/${chunk.totalChunks}`),
       chalk.dim(chunk.sourceType),
+      chalk.dim(chunk.corpus),
       chalk.magenta(`id ${chunk.id}`),
     ].join("  ");
 

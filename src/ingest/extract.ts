@@ -26,14 +26,22 @@ export const NOTE_EXTENSIONS = new Set([
 ]);
 
 export const WORKSPACE_EXTENSIONS = new Set([
+  ".txt",
+  ".md",
+  ".markdown",
+  ".pdf",
+  ".docx",
+  ".html",
+  ".htm",
+  ".epub",
+  ".csv",
+  ".tsv",
+  ".json",
   ".ts",
   ".tsx",
   ".js",
   ".jsx",
   ".py",
-  ".md",
-  ".json",
-  ".txt",
 ]);
 
 function normalizeText(text: string): string {

@@ -65,6 +65,20 @@ export function loadConfig(): RecoryxConfig {
   const contextTopK = parseInteger("CONTEXT_TOP_K", 8);
   const contextHistoryLimit = parseInteger("CONTEXT_HISTORY_LIMIT", 50);
   const rerankCandidates = parseInteger("RERANK_CANDIDATES", 20);
+  const coreDir = process.env.CORE_DIR || process.env.NOTES_DIR || "./data/notes";
+  const projectDir = process.env.PROJECT_DIR || process.env.WORKSPACE_DIR || ".";
+  const coreStorePath =
+    process.env.CORE_STORE_PATH || "./.recoryx/core-store.json";
+  const projectStorePath =
+    process.env.PROJECT_STORE_PATH || "./.recoryx/project-store.json";
+  const coreAnnPath =
+    process.env.CORE_ANN_PATH || "./.recoryx/core-ann-index.json";
+  const projectAnnPath =
+    process.env.PROJECT_ANN_PATH || "./.recoryx/project-ann-index.json";
+  const coreGraphPath =
+    process.env.CORE_GRAPH_PATH || "./.recoryx/core-graph.json";
+  const projectGraphPath =
+    process.env.PROJECT_GRAPH_PATH || "./.recoryx/project-graph.json";
 
   if (alpha < 0 || beta < 0 || gamma < 0 || delta < 0) {
     throw new Error("RANK_ALPHA, RANK_BETA, RANK_GAMMA, and GRAPH_DELTA must be non-negative.");
@@ -121,10 +135,14 @@ export function loadConfig(): RecoryxConfig {
   return {
     apiKey,
     embeddingModel: process.env.EMBEDDING_MODEL || "text-embedding-3-small",
-    notesDir: process.env.NOTES_DIR || "./data/notes",
+    notesDir: coreDir,
+    coreDir,
     includeWorkspace: false,
-    workspaceDir: process.env.WORKSPACE_DIR || ".",
-    storePath: process.env.STORE_PATH || "./.recoryx/store.json",
+    workspaceDir: projectDir,
+    projectDir,
+    storePath: projectStorePath,
+    coreStorePath,
+    projectStorePath,
     topK: parseInt(process.env.TOP_K || "5", 10),
     alpha,
     beta,
@@ -132,10 +150,14 @@ export function loadConfig(): RecoryxConfig {
     delta,
     recencyHalfLifeDays,
     hybridLambda,
-    annPath: process.env.ANN_PATH || "./.recoryx/ann-index.json",
+    annPath: projectAnnPath,
+    coreAnnPath,
+    projectAnnPath,
     annCentroidCount,
     annProbeCount,
-    graphPath: process.env.GRAPH_PATH || "./.recoryx/graph.json",
+    graphPath: projectGraphPath,
+    coreGraphPath,
+    projectGraphPath,
     graphSimilarityNeighbors,
     graphSimilarityThreshold,
     graphSeedCount,

@@ -28,9 +28,9 @@ Edit `.env` and add your OpenAI API key:
 OPENAI_API_KEY=sk-your-key-here
 ```
 
-### 3. Add notes
+### 3. Add your corpora
 
-Place supported files in `data/notes/` (sample notes are included).
+Place slower-changing philosophy notes in `data/notes/` and keep active project files in your working project directory.
 
 Currently supported note formats:
 
@@ -48,13 +48,14 @@ Planned next:
 - screenshots and images
 - OCR extraction for low-friction capture from photos and scans
 
-### 4. Index your notes
+### 4. Index each corpus
 
 ```bash
-npm run index
+npm run index -- core
+npm run index -- project
 ```
 
-This reads all files, chunks them, generates embeddings, and saves the vector store.
+This keeps your evergreen philosophy separate from your active project context, so you can re-index project work often without constantly rebuilding core memory.
 
 Optional frontmatter fields:
 
@@ -86,10 +87,11 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 
 | Command | Description |
 |---------|-------------|
-| `npm run index` | Ingest and embed notes |
-| `npm run search -- "<query>"` | Search indexed notes |
+| `npm run index -- <core\|project>` | Ingest and embed one corpus |
+| `npm run search -- "<query>"` | Search the project corpus by default |
 | `npm run chunks [source]` | Print indexed chunks for auditing |
-| `npm run context -- "<query>"` | Summarize current work context |
+| `npm run context -- "<query>"` | Summarize current work context from the project corpus by default |
+| `npm run resume` | Restore the most recent saved workstream snapshot |
 | `npm run benchmark -- "<query>"` | Compare exact search vs ANN search |
 | `npm run clean` | Delete the vector store, ANN index, and graph index |
 | `npm run export:oss -- --out ../recoryx-oss --force` | Export a GitHub-safe repo copy |
@@ -97,16 +99,26 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 ### CLI Options
 
 ```bash
-# Override notes directory
-npx tsx src/cli/index.ts index --dir ./my-notes
+# Index a custom core corpus directory
+npx tsx src/cli/index.ts index core --dir ./my-notes
+
+# Index a custom project corpus directory
+npx tsx src/cli/index.ts index project --dir ./client-workspace
 
 # Limit number of results
 npx tsx src/cli/index.ts search "query" --top-k 3
+
+# Search across both corpora
+npx tsx src/cli/index.ts search "query" --corpus all
 
 # Print chunks, optionally filtered by source
 npx tsx src/cli/index.ts chunks
 npx tsx src/cli/index.ts chunks behavior.md
 npx tsx src/cli/index.ts chunks behavior.md --limit 10 --text-length 300
+
+# Resume the last saved project workstream after a restart
+npx tsx src/cli/index.ts resume
+npx tsx src/cli/index.ts resume --corpus all
 ```
 
 ### Open-Source Export
@@ -288,7 +300,9 @@ The CLI shows both the original hybrid ranking and the graph-aware ranking befor
 
 ### Context Assistant
 
-Phase eight extends the workflow layer with local git activity. The `context` command runs the same retrieve-expand-rerank pipeline, then synthesizes a concise workstream summary with:
+Phase eight extends the workflow layer with local git activity. The `context` command is project-first by default, while keeping core philosophy available as a separate corpus.
+
+It synthesizes a concise workstream summary with:
 
 - next actions
 - blockers
@@ -311,15 +325,18 @@ Example:
 npm run context
 npm run context -- "what changed in ranking and search?"
 npm run context -- --since-last
+npm run context -- "what matters right now?" --corpus all
 ```
 
-By default, each `context` run also saves a local snapshot at `.recoryx/context-history.json`. Use `--since-last` to compare the current output against the most recent saved snapshot for the same query.
+By default, each `context` run also saves a local snapshot at `.recoryx/context-history.json`. Use `--since-last` to compare the current output against the most recent saved snapshot for the same query and corpus selection.
 
-By default, workspace files are indexed alongside notes, excluding heavy directories like `node_modules`, `dist`, and `.recoryx`.
+Use `recoryx resume` to restore the latest saved snapshot for a corpus after restarting your terminal or machine. This gives you continuity from local saved state even though the assistant model itself is stateless.
+
+The `project` corpus excludes the configured `core` directory automatically when the core notes live inside your repo, so active indexing stays focused on current work.
 
 ### Storage
 
-Vectors are stored as a JSON file at `.recoryx/store.json`. Separate ANN, graph, and context-history sidecars live at `.recoryx/ann-index.json`, `.recoryx/graph.json`, and `.recoryx/context-history.json`.
+Each corpus has its own vector store, ANN index, and graph sidecar under `.recoryx/`. Context snapshots live at `.recoryx/context-history.json`.
 
 ### ANN Retrieval
 
@@ -350,21 +367,23 @@ All settings can be configured via `.env`:
 |----------|---------|-------------|
 | `OPENAI_API_KEY` | *(required)* | Your OpenAI API key |
 | `EMBEDDING_MODEL` | `text-embedding-3-small` | Model for embeddings |
-| `NOTES_DIR` | `./data/notes` | Directory of notes to index |
-| `INCLUDE_WORKSPACE` | `true` | Include workspace files during indexing |
-| `WORKSPACE_DIR` | `.` | Workspace directory to index |
-| `STORE_PATH` | `./.recoryx/store.json` | Where to save the vector store |
+| `CORE_DIR` | `./data/notes` | Directory of slow-changing core notes |
+| `PROJECT_DIR` | `.` | Directory of active project files |
+| `CORE_STORE_PATH` | `./.recoryx/core-store.json` | Where to save the core vector store |
+| `PROJECT_STORE_PATH` | `./.recoryx/project-store.json` | Where to save the project vector store |
 | `TOP_K` | `5` | Default number of results |
 | `RANK_ALPHA` | `0.7` | Relative weight for semantic similarity |
 | `RANK_BETA` | `0.2` | Relative weight for recency decay |
 | `RANK_GAMMA` | `0.1` | Relative weight for manual importance |
 | `RECENCY_HALF_LIFE_DAYS` | `30` | Recency decay half-life |
 | `HYBRID_LAMBDA` | `0.7` | Blend factor for vector vs keyword ranking |
-| `ANN_PATH` | `./.recoryx/ann-index.json` | Where to save the ANN index |
+| `CORE_ANN_PATH` | `./.recoryx/core-ann-index.json` | Where to save the core ANN index |
+| `PROJECT_ANN_PATH` | `./.recoryx/project-ann-index.json` | Where to save the project ANN index |
 | `ANN_CENTROID_COUNT` | `0` | ANN centroid count (`0` chooses automatically) |
 | `ANN_PROBE_COUNT` | `1` | Number of ANN centroids to probe per query |
 | `GRAPH_DELTA` | `0.15` | Relative weight for graph proximity |
-| `GRAPH_PATH` | `./.recoryx/graph.json` | Where to save the graph index |
+| `CORE_GRAPH_PATH` | `./.recoryx/core-graph.json` | Where to save the core graph index |
+| `PROJECT_GRAPH_PATH` | `./.recoryx/project-graph.json` | Where to save the project graph index |
 | `GRAPH_SIMILARITY_NEIGHBORS` | `2` | Similarity edges per chunk |
 | `GRAPH_SIMILARITY_THRESHOLD` | `0.75` | Minimum similarity for graph edges |
 | `GRAPH_SEED_COUNT` | `3` | Number of retrieved seeds to expand |
