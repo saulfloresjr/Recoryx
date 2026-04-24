@@ -100,7 +100,7 @@ npx tsx src/cli/index.ts search "good CLI design" --top-k 3
 | `npm run resume-workflow` | Run the LangGraph-based recovery workflow |
 | `npm run tools` | List registered LangChain tools for workflows |
 | `npm run benchmark -- "<query>"` | Compare exact search vs ANN search |
-| `npm run clean` | Delete the vector store, ANN index, and graph index |
+| `npm run clean` | Delete local stores, indexes, snapshots, jobs, and traces |
 | `npm run export:oss -- --out ../recoryx-oss --force` | Export a GitHub-safe repo copy |
 
 ### CLI Options

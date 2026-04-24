@@ -26,7 +26,7 @@
     "resume-workflow": "tsx src/cli/index.ts resume-workflow",
     "tools": "tsx src/cli/index.ts tools",
     "benchmark": "tsx src/cli/index.ts benchmark",
-    "clean": "rm -rf dist .recoryx/store.json .recoryx/ann-index.json .recoryx/graph.json .recoryx/core-store.json .recoryx/project-store.json .recoryx/core-ann-index.json .recoryx/project-ann-index.json .recoryx/core-graph.json .recoryx/project-graph.json .recoryx/context-history.json",
+    "clean": "rm -rf dist .recoryx/store.json .recoryx/ann-index.json .recoryx/graph.json .recoryx/core-store.json .recoryx/project-store.json .recoryx/core-ann-index.json .recoryx/project-ann-index.json .recoryx/core-graph.json .recoryx/project-graph.json .recoryx/context-history.json .recoryx/approvals.json .recoryx/jobs.json .recoryx/workflows.json .recoryx/traces.json",
     "export:oss": "node scripts/export-oss.js"
   },
   "dependencies": {
